@@ -2,7 +2,12 @@
 
 A marketplace agent reads review 44556677 and prepares a reply draft. You'll record the draft for the review named in the task, block a price change, and review a one-time request to record the same draft for review 99887766.
 
-These calls use a scripted MCP client and a synthetic server that only appends to a journal. You need Node.js 22 or newer, npm, and two terminals. Run the commands from the root of a Cordon checkout containing this guide.
+These calls use a scripted MCP client and a synthetic server that only appends to a journal. You need Node.js 22 or newer, npm, Git and two terminals. In terminal 1, clone the release to get the example files.
+
+```sh
+git clone --branch v0.15.4 --depth 1 https://github.com/ilyautov/cordon.git
+cd cordon
+```
 
 ## 1. Install Cordon and start the walkthrough
 
@@ -10,7 +15,7 @@ In terminal 1, install the published gateway in a fresh directory.
 
 ```sh
 lab="$(mktemp -d)"
-(cd "$lab" && npm install --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org @ilyautov/cordon@0.15.3)
+(cd "$lab" && npm install --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org @ilyautov/cordon@0.15.4)
 node examples/mcp-workflows/run.mjs marketplace "$lab"
 ```
 

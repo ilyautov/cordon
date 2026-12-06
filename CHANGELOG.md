@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follo
 
 ## [Unreleased]
 
+## [0.15.4] - 2026-12-06
+
+The [back-office](docs/quickstart-mcp-operations.md) and [marketplace](docs/quickstart-mcp-marketplace.md) MCP quickstarts use the published npm package and the existing synthetic workflow scenarios. The walkthroughs hard-block deletion and price changes, respectively, and show how a one-time approval allows exactly one unchanged note or reply draft to reach the test server. Each server journal records the read, the allowed write and the approved write.
+
 ## [0.15.3] - 2026-12-06
 
 After publishing to npm, release CI runs the [support agent quickstart](docs/quickstart-mcp-support.md) from a clean checkout of the matching tag. It installs the published package, approves one call through the owner CLI, and uploads the server journal with the three expected calls.

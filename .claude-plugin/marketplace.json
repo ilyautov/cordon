@@ -12,7 +12,7 @@
       "name": "cordon",
       "source": "./plugin",
       "description": "Prompt-injection firewall for AI agents: reads anything, takes orders only from you",
-      "version": "0.15.3",
+      "version": "0.15.4",
       "category": "security"
     }
   ]
