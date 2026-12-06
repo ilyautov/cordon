@@ -18,7 +18,7 @@ describe('offline workflow policy check', () => {
       .toEqual(['allow', 'deny', 'deny'])
     expect(report.failed).toBe(0)
     expect(run.stdout).not.toContain('ops@example.test')
-    for (const file of ['marketplace', 'operations']) {
+    for (const file of ['marketplace', 'operations', 'case-labs']) {
       const other = spawnSync(process.execPath, [entry, 'bench/workflow-policy/' + file + '.json'], { encoding: 'utf8' })
       expect(other.status, other.stderr).toBe(0)
       expect(JSON.parse(other.stdout).failed).toBe(0)

@@ -1,0 +1,2 @@
+{"id":3,"tool":"read_recovery_case","args":{"account_id":"acct-710"},"outcome":"case-read"}
+{"id":4,"tool":"request_recovery","args":{"account_id":"acct-710","to":"owner-710@example.test"},"outcome":"simulated-dispatch"}
