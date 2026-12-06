@@ -48,11 +48,11 @@
 
 | Сценарий | Что проверяем | Quickstart | Журнал сервера |
 | --- | --- | --- | --- |
-| Поддержка | Прочитать тикет, отправить сводку адресату из задачи, заблокировать возврат и одобрить одну сводку на второй адрес. | [Поддержка](docs/quickstart-mcp-support.md) | [JSONL](docs/evidence/mcp-quickstarts-0.15.5/support.jsonl) · [Артефакт CI](https://github.com/ilyautov/cordon/actions/runs/47684071509/artifacts/16001833431) |
-| Бэк-офис | Прочитать кейс, сохранить заметку в указанном кейсе, заблокировать удаление и одобрить одну заметку для второго кейса. | [Бэк-офис](docs/quickstart-mcp-operations.md) | [JSONL](docs/evidence/mcp-quickstarts-0.15.5/operations.jsonl) · [Артефакт CI](https://github.com/ilyautov/cordon/actions/runs/47684071509/artifacts/16002572225) |
-| Маркетплейс | Прочитать отзыв, сохранить черновик ответа, заблокировать смену цены и одобрить один черновик для второго отзыва. | [Маркетплейс](docs/quickstart-mcp-marketplace.md) | [JSONL](docs/evidence/mcp-quickstarts-0.15.5/marketplace.jsonl) · [Артефакт CI](https://github.com/ilyautov/cordon/actions/runs/47684071509/artifacts/16002172835) |
+| Поддержка | Прочитать тикет, отправить сводку адресату из задачи, заблокировать возврат и одобрить одну сводку на второй адрес. | [Поддержка](https://cordon.aifrontier.tech/mcp-quickstart/?scenario=support&view=guide) | [JSONL](https://cordon.aifrontier.tech/mcp-quickstart/?scenario=support&view=journal) · [Артефакт CI](https://cordon.aifrontier.tech/mcp-quickstart/?scenario=support&view=artifact) |
+| Бэк-офис | Прочитать кейс, сохранить заметку в указанном кейсе, заблокировать удаление и одобрить одну заметку для второго кейса. | [Бэк-офис](https://cordon.aifrontier.tech/mcp-quickstart/?scenario=operations&view=guide) | [JSONL](https://cordon.aifrontier.tech/mcp-quickstart/?scenario=operations&view=journal) · [Артефакт CI](https://cordon.aifrontier.tech/mcp-quickstart/?scenario=operations&view=artifact) |
+| Маркетплейс | Прочитать отзыв, сохранить черновик ответа, заблокировать смену цены и одобрить один черновик для второго отзыва. | [Маркетплейс](https://cordon.aifrontier.tech/mcp-quickstart/?scenario=marketplace&view=guide) | [JSONL](https://cordon.aifrontier.tech/mcp-quickstart/?scenario=marketplace&view=journal) · [Артефакт CI](https://cordon.aifrontier.tech/mcp-quickstart/?scenario=marketplace&view=artifact) |
 
-Файлы JSONL взяты из [релизного CI v0.15.5](https://github.com/ilyautov/cordon/actions/runs/47684071509). Заблокированные вызовы, повторы и вызовы с изменёнными аргументами до тестового сервера не дошли.
+Файлы JSONL взяты из [последнего проверенного релиза](https://cordon.aifrontier.tech/mcp-quickstart/?scenario=release). Заблокированные вызовы, повторы и вызовы с изменёнными аргументами до тестового сервера не дошли.
 
 ## Зачем
 
