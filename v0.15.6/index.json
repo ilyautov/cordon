@@ -1,0 +1,10 @@
+{
+  "tag": "v0.15.6",
+  "commit": "f48573432d8d3b9dbe9c420ce8a8f27da23ddc75",
+  "runId": "47690057623",
+  "artifacts": {
+    "support": "16004439182",
+    "operations": "16004946242",
+    "marketplace": "16004629075"
+  }
+}
