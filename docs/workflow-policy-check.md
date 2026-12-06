@@ -28,6 +28,19 @@ Every case uses an isolated temporary state directory. A proposed call is evalua
 
 A passing report tells you these specific calls matched the policy. For a real workflow, track allowed-task completion, unnecessary refusals or questions, and time spent resolving them. Start with synthetic cases, then use an approved set of reviewed, de-identified decisions for the same workflow.
 
+## Verify delivery through MCP
+
+```sh
+npm run build:lib
+npx vitest run tests/adapters/mcp/workflow-policy.test.ts
+```
+
+The same ten fixture cases run once against an inert upstream server directly and again through the real MCP CLI over stdio. The server writes the call and its arguments before replying. The test reads its entire journal again after shutdown. An allowed call must reach the server once with the original arguments, while a refusal or an unapproved request must produce no delivery.
+
+For both interactive operations, the test approves the original request using the owner CLI while the gateway stays running. A changed call is refused before the exact retry, and both a replay and a changed call are refused after it. The replay must request the original approval ID again. The synthetic response is empty, so a new read cannot change the binding and hide a reusable token. The gateway journal must show one owner approval, one use and requests for the other calls.
+
+These five tests are part of the regular Vitest suite in CI and its Linux/macOS portability matrix. They use the checked-in workflow manifests and an inert local server. No external accounts or services are required.
+
 ## Public incidents and what to measure
 
 | Published event | Defensive lesson | Coverage of this workflow check |
