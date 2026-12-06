@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follo
 
 ## [Unreleased]
 
+## [0.15.2] - 2026-12-06
+
+The [MCP quickstart for support agents](docs/quickstart-mcp-support.md) uses the published npm package, a synthetic ticket and an inert MCP server. It walks through an allowed summary, a blocked refund, and one owner-approved delivery. The upstream journal verifies that the approved call reached the server once and that replayed or modified calls did not.
+
 ## [0.15.1] - 2026-12-06
 
 After publishing to npm, the release workflow installs that exact version and checks MCP delivery and single-use approvals with the installed CLI. The workflow uploads the test server journals even when a test fails.

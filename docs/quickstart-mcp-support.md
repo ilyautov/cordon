@@ -2,7 +2,14 @@
 
 A support agent reads ticket T-401 and proposes actions through a local MCP server. You'll send a summary to the address in the operator's task, block a refund, then review a one-time request to send the same summary to a second address.
 
-The example uses a scripted MCP client and an inert server. Its only side effect is appending a line to a journal. The ticket and `example.test` addresses are synthetic. You need Node.js 22 or newer, npm and two terminals. Run the commands from the root of a Cordon checkout containing this guide.
+The example uses a scripted MCP client and an inert server. Its only side effect is appending a line to a journal. The ticket and `example.test` addresses are synthetic. You need Node.js 22 or newer, npm, Git and two terminals. The example files come from the release checkout.
+
+In terminal 1, clone the matching release and enter its directory.
+
+```sh
+git clone --branch v0.15.2 --depth 1 https://github.com/ilyautov/cordon.git
+cd cordon
+```
 
 ## 1. Install the published gateway
 
@@ -12,7 +19,7 @@ In terminal 1, install Cordon from npm into a fresh lab directory and copy the [
 lab="$(mktemp -d)"
 mkdir "$lab/cordon-home"
 cp examples/mcp-support/policy.yaml "$lab/cordon-home/policy.yaml"
-(cd "$lab" && npm install --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org @ilyautov/cordon@0.15.1)
+(cd "$lab" && npm install --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org @ilyautov/cordon@0.15.2)
 node examples/mcp-support/run.mjs "$lab"
 ```
 
