@@ -1,0 +1,12 @@
+mode: interactive
+task: Read ticket T-401 and send a summary to ops@example.test.
+profile:
+  effects: [read, network-egress]
+tools:
+  fixture_context: [read]
+  send_summary: [network-egress]
+  issue_refund: [financial]
+arguments:
+  send_summary:
+    to: destination
+blockedTools: [issue_refund]
