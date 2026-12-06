@@ -46,7 +46,7 @@ Web pages, emails, issues, documents, tool results and MCP tool descriptions can
 
 ## MCP quickstarts by workflow
 
-Install Cordon from npm and run a synthetic workflow through the MCP gateway. Each walkthrough prompts the owner to approve one exact call. The test server records the read, an allowed write, and one unchanged write after approval.
+Install Cordon from npm and run a synthetic workflow through the MCP gateway. Each walkthrough prompts the owner to approve one exact call. The test server records the read, an allowed write, and one write with the approved arguments.
 
 | Workflow | What the walkthrough checks | Quickstart | Server journal |
 | --- | --- | --- | --- |
