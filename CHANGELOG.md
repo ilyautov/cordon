@@ -4,6 +4,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follo
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-06
+
+The repository includes an [offline workflow policy check](docs/workflow-policy-check.md) with synthetic support, operations and marketplace cases. It compares the policy engine's decisions with the operator's expectations before an agent is connected to action tools.
+
+CI runs the same cases against the MCP gateway and checks the upstream server's journal. Two approval scenarios verify that only the original call reaches the server, exactly once, and that changed arguments and replays stay blocked.
+
 ## [0.14.0] - 2026-12-06
 
 The [Codex quickstart](docs/quickstart-codex.md) walks through an isolated install, a paired live hook probe and read-only PR review. The local review server now returns JSON-RPC method-not-found for unsupported discovery requests, allowing Codex 0.174.0 to fall back to its supported initialization path.
