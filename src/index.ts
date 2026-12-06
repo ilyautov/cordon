@@ -1,4 +1,4 @@
-export const VERSION = '0.15.2'
+export const VERSION = '0.15.3'
 export { sanitize } from './sanitize/index.js'
 export type { Finding, FindingKind, SanitizeResult } from './sanitize/types.js'
 export { Cordon, type CordonOptions, type Envelope } from './cordon.js'

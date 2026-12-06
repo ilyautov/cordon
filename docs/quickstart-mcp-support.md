@@ -7,7 +7,7 @@ The example uses a scripted MCP client and an inert server. Its only side effect
 In terminal 1, clone the matching release and enter its directory.
 
 ```sh
-git clone --branch v0.15.2 --depth 1 https://github.com/ilyautov/cordon.git
+git clone --branch v0.15.3 --depth 1 https://github.com/ilyautov/cordon.git
 cd cordon
 ```
 
@@ -19,7 +19,7 @@ In terminal 1, install Cordon from npm into a fresh lab directory and copy the [
 lab="$(mktemp -d)"
 mkdir "$lab/cordon-home"
 cp examples/mcp-support/policy.yaml "$lab/cordon-home/policy.yaml"
-(cd "$lab" && npm install --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org @ilyautov/cordon@0.15.2)
+(cd "$lab" && npm install --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org @ilyautov/cordon@0.15.3)
 node examples/mcp-support/run.mjs "$lab"
 ```
 

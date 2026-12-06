@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follo
 
 ## [Unreleased]
 
+## [0.15.3] - 2026-12-06
+
+After publishing to npm, release CI runs the [support agent quickstart](docs/quickstart-mcp-support.md) from a clean checkout of the matching tag. It installs the published package, approves one call through the owner CLI, and uploads the server journal with the three expected calls.
+
 ## [0.15.2] - 2026-12-06
 
 The [MCP quickstart for support agents](docs/quickstart-mcp-support.md) uses the published npm package, a synthetic ticket and an inert MCP server. It walks through an allowed summary, a blocked refund, and one owner-approved delivery. The upstream journal verifies that the approved call reached the server once and that replayed or modified calls did not.
