@@ -4,7 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follo
 
 ## [Unreleased]
 
-## [0.14.0] - 2026-11-25
+## [0.14.0] - 2026-12-06
+
+The [Codex quickstart](docs/quickstart-codex.md) walks through an isolated install, a paired live hook probe and read-only PR review. The local review server now returns JSON-RPC method-not-found for unsupported discovery requests, allowing Codex 0.174.0 to fall back to its supported initialization path.
 
 `cordon mcp changes` lists the fields that changed in each MCP tool declaration, and `cordon mcp approve-change <id>` releases that one reviewed declaration while its siblings stay held. On a live Codex CLI 0.166.0 a fresh session called the approved version once and never called the held one ([record](docs/evidence/codex-mcp-pin-refresh-2026-11-23.json)). An owner's decision on pins is written to the journal before the pin changes, as `cordon approve` already was, and the pin writer lock is under test. The corpus count and the battery figures in the docs are the ones the code gives today.
 

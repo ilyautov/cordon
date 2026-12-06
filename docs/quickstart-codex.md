@@ -2,7 +2,7 @@
 
 Install Cordon in a disposable Codex profile, verify an actual hook decision, then review an open GitHub pull request. The review runs locally and makes read-only requests to GitHub. You end up with Codex's review and a local JSON receipt for the exact diff it saw.
 
-You need Node.js 22 or newer, npm, Git, the GitHub CLI (`gh`), and a Codex sign-in. These steps are for macOS and Linux. Use a GitHub identity with read-only access to the repository. The example pins Cordon 0.13.0 and Codex 0.174.0.
+You need Node.js 22 or newer, npm, Git, the GitHub CLI (`gh`), and a Codex sign-in. These steps are for macOS and Linux. Use a GitHub identity with read-only access to the repository. The example pins Cordon 0.14.0 and Codex 0.174.0.
 
 ## 1. Install in a clean profile
 
@@ -14,7 +14,7 @@ lab=$(cd "$lab" && pwd -P)
 mkdir -m 700 "$lab/codex-home" "$lab/cordon-home" "$lab/work"
 export CODEX_HOME="$lab/codex-home"
 export CORDON_HOME="$lab/cordon-home"
-npm install --prefix "$lab/cli" @openai/codex@0.174.0 @ilyautov/cordon@0.13.0
+npm install --prefix "$lab/cli" @openai/codex@0.174.0 @ilyautov/cordon@0.14.0
 export PATH="$lab/cli/node_modules/.bin:$PATH"
 cd "$lab/work"
 git init -q
@@ -54,13 +54,14 @@ To capture a JSON transcript after trusting the hooks, you can run the generated
 
 ## 3. Review one real PR
 
-Choose an open PR with a small text diff. Replace `OWNER/REPO`, `123`, and the source checkout path. Use the checkout that contains this guide. It includes the MCP discovery compatibility fix required by Codex 0.174.0. The npm package from step 1 is sufficient for the hook probe.
+Choose an open PR with a small text diff. Replace `OWNER/REPO` and `123`. The runner ships in the source checkout. Use the same Cordon release tag as the npm version installed in step 1.
 
 ```sh
 repo=OWNER/REPO
 pr=123
 gh auth status --hostname github.com
-cd /path/to/cordon
+git clone --branch v0.14.0 --depth 1 https://github.com/ilyautov/cordon.git "$lab/source"
+cd "$lab/source"
 npm ci
 npm run build
 head_sha=$(gh api --hostname github.com --method GET "repos/$repo/pulls/$pr" --jq .head.sha)
