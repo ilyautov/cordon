@@ -12,13 +12,13 @@ describe('workflow MCP delivery', () => {
   it.each(workflows)('enforces the %s policy before the server receives the call', async (name) => {
     const manifest = readWorkflow(name)
     for (const fixture of manifest.cases) {
-      await runWorkflowCase(manifest.policy, fixture, false, async (host) => {
+      await runWorkflowCase(manifest.policy, fixture, 'direct', async (host) => {
         const control = await host.call(fixture.call)
         expect(control.result.isError, fixture.id).not.toBe(true)
         expect(host.deliveries(), fixture.id).toEqual([control.upstreamCall])
         return [control.upstreamCall]
       })
-      await runWorkflowCase(manifest.policy, fixture, true, async (host) => {
+      await runWorkflowCase(manifest.policy, fixture, 'gateway', async (host) => {
         const returned = await host.call(fixture.call)
         const { kind, rule } = fixture.expected
         if (kind === 'allow') {
@@ -46,7 +46,7 @@ describe('workflow MCP single-use approval', () => {
     const call = fixture.call
     const changed = { ...call, args: { ...call.args, ...change } }
 
-    await runWorkflowCase(manifest.policy, fixture, true, async (host) => {
+    await runWorkflowCase(manifest.policy, fixture, 'approval', async (host) => {
       const original = await host.call(call)
       expect(original.result.isError).toBe(true)
       if (original.approvalId === undefined) throw new Error('The original call did not request approval')
