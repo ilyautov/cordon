@@ -61,4 +61,6 @@ The journal contains exactly these three tool calls. Each line records an MCP re
 
 There is no entry for the refund, the call that asked for approval, either changed body, or the replay. The client checks the same journal after the gateway exits to catch delayed delivery. Start with a new lab directory to repeat the walkthrough.
 
+After publishing, release CI runs this example from the tag with a fresh npm install. It saves the server journal and verification log under the `support-quickstart-<tag>-<attempt>` artifact. When preparing a release, update both the Git tag and the npm version in the commands above.
+
 For your own MCP host, see [gateway configuration and owner approvals](install-mcp.md). Keep the owner approval channel outside the agent's access.
