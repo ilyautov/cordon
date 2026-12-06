@@ -57,4 +57,6 @@ Expect exactly three entries.
 
 The client checks exact arguments and compares the complete journal again after shutdown. The journal contains no calls for `delete_case`, the initial approval request, either modified call or the replay. Use a fresh lab directory for each run.
 
+After publishing, release CI runs this example from the tag with a fresh npm install. It saves the server journal and verification log under the `operations-quickstart-<tag>-<attempt>` artifact. When preparing a release, update both the Git tag and the npm version in the commands above.
+
 See [gateway configuration and owner approvals](install-mcp.md) for your own host.
