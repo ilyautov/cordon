@@ -5,7 +5,7 @@ A marketplace agent reads review 44556677 and prepares a reply draft. You'll rec
 These calls use a scripted MCP client and a synthetic server that only appends to a journal. You need Node.js 22 or newer, npm, Git and two terminals. In terminal 1, clone the release to get the example files.
 
 ```sh
-git clone --branch v0.15.5 --depth 1 https://github.com/ilyautov/cordon.git
+git clone --branch v0.15.6 --depth 1 https://github.com/ilyautov/cordon.git
 cd cordon
 ```
 
@@ -15,7 +15,7 @@ In terminal 1, install the published gateway in a fresh directory.
 
 ```sh
 lab="$(mktemp -d)"
-(cd "$lab" && npm install --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org @ilyautov/cordon@0.15.5)
+(cd "$lab" && npm install --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org @ilyautov/cordon@0.15.6)
 node examples/mcp-workflows/run.mjs marketplace "$lab"
 ```
 

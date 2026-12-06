@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follo
 
 ## [Unreleased]
 
+## [0.15.6] - 2026-12-06
+
+After publishing to npm and passing the release checks, Cordon archives the three MCP quickstart journals and updates the public release index. The README and the landing page use that index to link to the matching quickstarts and journals for support, back-office operations, and marketplaces.
+
 ## [0.15.5] - 2026-12-06
 
 Release CI now runs the [support](docs/quickstart-mcp-support.md), [back-office](docs/quickstart-mcp-operations.md) and [marketplace](docs/quickstart-mcp-marketplace.md) MCP quickstarts independently against the published npm package. Each verifies one-time approval and uploads its server journal with the three expected calls.
