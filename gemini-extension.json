@@ -1,5 +1,5 @@
 {
   "name": "cordon",
-  "version": "0.15.2",
+  "version": "0.15.3",
   "description": "A deterministic policy gate for observable AI agent actions, with no AI inside. For Claude Code, Codex CLI, Kimi Code, DeepSeek Harness, Gemini CLI, MCP hosts and LangChain."
 }
