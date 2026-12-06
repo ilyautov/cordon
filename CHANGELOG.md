@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follo
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-06
+
+After publishing to npm, the release workflow installs that exact version and checks MCP delivery and single-use approvals with the installed CLI. The workflow uploads the test server journals even when a test fails.
+
 ## [0.15.0] - 2026-12-06
 
 The repository includes an [offline workflow policy check](docs/workflow-policy-check.md) with synthetic support, operations and marketplace cases. It compares the policy engine's decisions with the operator's expectations before an agent is connected to action tools.
