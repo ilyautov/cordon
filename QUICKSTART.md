@@ -1,6 +1,6 @@
 # Quickstart
 
-**Using an MCP host?** Follow the [support agent quickstart](docs/quickstart-mcp-support.md) to install the gateway, review a one-time approval and verify delivery in the server journal.
+**Using an MCP host?** Choose a quickstart for [support](docs/quickstart-mcp-support.md), [back-office operations](docs/quickstart-mcp-operations.md) or [marketplaces](docs/quickstart-mcp-marketplace.md). Each uses the npm gateway and verifies one-time approval in the server journal.
 
 **Evaluating a business workflow?** Use the [offline policy check](docs/workflow-policy-check.md) to compare intended and observed decisions for ordinary and out-of-scope actions.
 

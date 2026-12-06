@@ -1,6 +1,6 @@
 # Cordon as an MCP gateway
 
-Try the [support agent quickstart](quickstart-mcp-support.md) for a local run with a published Cordon package and a server journal.
+Try a local quickstart for [support](quickstart-mcp-support.md), [back-office operations](quickstart-mcp-operations.md) or [marketplaces](quickstart-mcp-marketplace.md). Each uses the published Cordon package and a server journal.
 
 `cordon mcp` puts Cordon between an MCP host (Claude Desktop, Cursor, VS Code, a hand-written agent) and an MCP server, as a stdio proxy. The client's config points at Cordon instead of the server, and Cordon starts the server itself:
 
