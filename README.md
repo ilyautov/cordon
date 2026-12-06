@@ -44,6 +44,18 @@ Web pages, emails, issues, documents, tool results and MCP tool descriptions can
 [![node 22+](https://img.shields.io/badge/node-22%2B-1F6F5C)](package.json)
 [![Stars](https://img.shields.io/github/stars/ilyautov/cordon?style=social)](https://github.com/ilyautov/cordon/stargazers)
 
+## MCP quickstarts by workflow
+
+Install Cordon from npm and run a synthetic workflow through the MCP gateway. Each walkthrough prompts the owner to approve one exact call. The test server records the read, an allowed write, and one unchanged write after approval.
+
+| Workflow | What the walkthrough checks | Quickstart | Server journal |
+| --- | --- | --- | --- |
+| Support | Read a ticket, send a summary to the task's recipient, block a refund, and approve one summary to a second recipient. | [Support](docs/quickstart-mcp-support.md) | [JSONL](docs/evidence/mcp-quickstarts-0.15.5/support.jsonl) · [CI artifact](https://github.com/ilyautov/cordon/actions/runs/47684071509/artifacts/16001833431) |
+| Back office | Read a case, save a note on the specified case, block deletion, and approve one note on a second case. | [Back office](docs/quickstart-mcp-operations.md) | [JSONL](docs/evidence/mcp-quickstarts-0.15.5/operations.jsonl) · [CI artifact](https://github.com/ilyautov/cordon/actions/runs/47684071509/artifacts/16002572225) |
+| Marketplace | Read a review, save a reply draft, block a price change, and approve one draft for a second review. | [Marketplace](docs/quickstart-mcp-marketplace.md) | [JSONL](docs/evidence/mcp-quickstarts-0.15.5/marketplace.jsonl) · [CI artifact](https://github.com/ilyautov/cordon/actions/runs/47684071509/artifacts/16002172835) |
+
+The JSONL files are the upstream journals from the [v0.15.5 release CI run](https://github.com/ilyautov/cordon/actions/runs/47684071509). Blocked calls, replays, and retries with changed arguments stayed outside the test server.
+
 ## Why
 
 Your agent reads marketplace reviews to answer customers. One review hides a line no human sees: white on white, in an HTML comment, or in zero-width Unicode. The model reads it as clearly as your instructions, and the product's price becomes one ruble.
