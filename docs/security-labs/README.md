@@ -1,8 +1,10 @@
 # Cordon security labs
 
-[Case catalog](catalog.md) · [Open coverage gaps](gaps.md)
+[Case catalog](catalog.md) · [Additional cases](additional-cases.md) · [External labs](external-labs.md) · [Defensive scenario library](control-library.md) · [Open coverage gaps](gaps.md)
 
 The catalog is a source index for testing agent security. Each entry names the boundary that would have to hold, and the lab or open gap that applies to that boundary. A shared lab tests a security property with synthetic inputs. It does not establish that Cordon would have prevented every incident in the same category.
+
+The two case indexes contain 231 records as of 2026-12-07. Use the scenario library to choose the observable property, then use the external-lab inventory to choose a comparable evaluation environment. Existing test results and new work on uncovered boundaries are documented separately.
 
 ## Run the labs
 

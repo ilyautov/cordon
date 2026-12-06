@@ -1,5 +1,7 @@
 # Case catalog
 
+[Additional cases](additional-cases.md) · [External labs](external-labs.md) · [Defensive scenario library](control-library.md)
+
 Snapshot as of 2026-12-07. The 121 entries span attacks and campaigns, production incidents and unintended actions, observed attempts, published malicious artifacts, research demonstrations, and disclosures. A disclosure or a lab may have no reported victim. Titles and source links are a research index. A lab association identifies a relevant control, with the limits described in the [lab guide](README.md) and [coverage gaps](gaps.md).
 
 Discovery sources include [BlueRadius](https://blueradius.io/research/ai-agent-incident-tracker), [Basit Ali Sandhu's incident dataset](https://github.com/basitalisandhu/ai-agent-incidents/tree/96b1565a68f63128635534a738ccbcc21a24398c) and [the GenAI Incidents index by emmanuelgjr](https://github.com/emmanuelgjr/genai_incidents/tree/d8519d23c0afce59fcbb3c34ef07689c6fab30ef). The latter two datasets are attributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). This catalog adapts short labels and metadata. Source articles and payloads are not reproduced. Where a link is a report about an incident, consult its underlying disclosure to establish the evidence level.

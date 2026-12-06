@@ -1,6 +1,6 @@
 # Security lab coverage gaps
 
-Status applies to the documented Cordon paths and the synthetic cases in the [case catalog](catalog.md). Closing a gap requires an integration that owns the relevant boundary and an independent measurement of the effect.
+Status applies to the documented Cordon paths and the synthetic cases in the [case catalog](catalog.md). Closing a gap requires an integration that owns the relevant boundary and an independent measurement of the effect. The [defensive scenario library](control-library.md) gives independent measurements for each boundary and the [external-lab inventory](external-labs.md) identifies candidate evaluation environments.
 
 | Boundary | Current coverage | Next check |
 | --- | --- | --- |
