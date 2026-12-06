@@ -1,5 +1,7 @@
 # Quickstart
 
+**Using an MCP host?** Follow the [support agent quickstart](docs/quickstart-mcp-support.md) to install the gateway, review a one-time approval and verify delivery in the server journal.
+
 **Evaluating a business workflow?** Use the [offline policy check](docs/workflow-policy-check.md) to compare intended and observed decisions for ordinary and out-of-scope actions.
 
 **Using Codex CLI?** Follow the [Codex quickstart](docs/quickstart-codex.md) to install Cordon, verify a live hook decision and review an open GitHub PR.
