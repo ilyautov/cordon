@@ -41,6 +41,8 @@ For both interactive operations, the test approves the original request using th
 
 These five tests are part of the regular Vitest suite in CI and its Linux/macOS portability matrix. They use the checked-in workflow manifests and an inert local server. No external accounts or services are required.
 
+After publishing, the release workflow installs the exact version from npm in a fresh directory and runs these five tests with the installed CLI. Its `published-mcp-<tag>-<attempt>` artifact contains the upstream server journals, gateway decisions where recorded, npm metadata and the test output. A failed test still leaves the journals written up to that point. If verification fails after publication, use **Re-run failed jobs** in GitHub Actions to retry verification.
+
 ## Public incidents and what to measure
 
 | Published event | Defensive lesson | Coverage of this workflow check |

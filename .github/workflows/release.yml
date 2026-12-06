@@ -22,12 +22,14 @@ on:
 
 permissions:
   contents: read
-  # The OIDC token that trusted publishing and provenance are signed with.
-  id-token: write
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # The OIDC token that trusted publishing and provenance are signed with.
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -62,3 +64,28 @@ jobs:
         run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  verify-published-mcp:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: verify MCP using the published CLI
+        shell: bash
+        run: |
+          evidence="$RUNNER_TEMP/published-mcp"
+          mkdir -p "$evidence"
+          bash scripts/check-published-mcp.sh "$GITHUB_SHA" "$evidence" 2>&1 | tee "$evidence/verification.log"
+      - name: upload MCP server journals
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: published-mcp-${{ github.ref_name }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/published-mcp

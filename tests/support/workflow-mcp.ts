@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import type { ToolCall } from '../../src/core/types.js'
@@ -75,26 +75,37 @@ async function within<T>(promise: Promise<T>, action: string, timeout = 5000): P
 export async function runWorkflowCase(
   policy: Manifest['policy'],
   fixture: WorkflowCase,
-  useGateway: boolean,
+  transport: 'direct' | 'gateway' | 'approval',
   check: (host: WorkflowHost) => Promise<DeliveredCall[]>,
 ): Promise<void> {
-  ensureBuiltCli()
+  const installedCli = process.env['CORDON_WORKFLOW_TEST_CLI']
+  if (installedCli === undefined) ensureBuiltCli()
+  const cli = installedCli === undefined ? BUILT_CLI : realpathSync(installedCli)
+  const journalRoot = process.env['CORDON_WORKFLOW_TEST_JOURNALS']
   const home = mkdtempSync(join(realpathSync(tmpdir()), 'cordon-workflow-mcp-'))
-  const serverLog = join(home, 'upstream.jsonl')
-  const gatewayLog = join(home, 'gateway.jsonl')
   const plan = join(home, 'fixture.json')
   const tools = { ...policy.tools, [workflowContextTool]: ['read'] }
   const env = { ...process.env, CORDON_HOME: home }
-  // The working directory is part of the CLI checkout and outside the
-  // temporary Cordon home. MCP has no user turn, so the policy carries the task.
-  const cwd = dirname(BUILT_CLI)
+  // Keep the working directory outside the temporary Cordon home.
+  // MCP has no user turn, so the policy carries the task.
+  const cwd = dirname(cli)
   try {
+    let journalDir = home
+    if (journalRoot !== undefined) {
+      const root = resolve(journalRoot)
+      mkdirSync(root, { recursive: true })
+      journalDir = mkdtempSync(join(root, transport + '-' + fixture.id + '-'))
+    }
+    const serverLog = join(journalDir, 'upstream.jsonl')
+    const gatewayLog = join(journalDir, 'gateway.jsonl')
+    // A zero-delivery case still leaves a journal in the release artifact.
+    writeFileSync(serverLog, '')
     writeFileSync(plan, JSON.stringify({ tools: Object.keys(tools), reads: fixture.reads }))
     writeFileSync(join(home, 'policy.yaml'), JSON.stringify({
       ...policy, task: fixture.task, tools, notify: { file: gatewayLog },
     }))
     const server = [fixtureServer, plan, serverLog]
-    const command = useGateway ? [BUILT_CLI, 'mcp', '--', process.execPath, ...server] : server
+    const command = transport === 'direct' ? server : [cli, 'mcp', '--', process.execPath, ...server]
     const child = spawn(process.execPath, command, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'] })
     let stderr = ''
     child.stderr.setEncoding('utf8').on('data', (chunk: string) => { stderr += chunk })
@@ -135,7 +146,7 @@ export async function runWorkflowCase(
         return { result: reply.result, approvalId, upstreamCall: { id: reply.id, tool, args } }
       },
       approve(approvalId) {
-        const result = spawnSync(process.execPath, [BUILT_CLI, 'approve', approvalId],
+        const result = spawnSync(process.execPath, [cli, 'approve', approvalId],
           { cwd, env, encoding: 'utf8', timeout: 5000 })
         if (result.status !== 0) throw new Error('Owner approval failed: ' + (result.error?.message ?? result.stderr))
       },
