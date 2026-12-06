@@ -90,10 +90,15 @@ jobs:
           name: published-mcp-${{ github.ref_name }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/published-mcp
 
-  verify-support-quickstart:
+  verify-quickstart:
+    name: verify-${{ matrix.scenario }}-quickstart
     needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [support, operations, marketplace]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -103,11 +108,13 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
-      - name: run support quickstart with the published CLI
+      - name: run quickstart with the published CLI
         shell: bash
+        env:
+          QUICKSTART: ${{ matrix.scenario }}
         run: |
           lab="$(mktemp -d)"
-          evidence="$RUNNER_TEMP/support-quickstart"
+          evidence="$RUNNER_TEMP/$QUICKSTART-quickstart"
           mkdir -p "$evidence"
           trap 'if [[ -f "$lab/upstream.jsonl" ]]; then cp "$lab/upstream.jsonl" "$evidence/"; fi' EXIT
           {
@@ -115,11 +122,11 @@ jobs:
             test ! -e node_modules
             test ! -e dist
             bash scripts/install-published-cordon.sh "$GITHUB_SHA" "$lab" "$evidence/npm-package.json"
-            node scripts/check-support-quickstart.mjs "$lab"
+            node scripts/check-mcp-quickstart.mjs "$QUICKSTART" "$lab"
           } 2>&1 | tee "$evidence/verification.log"
-      - name: upload support quickstart journal
+      - name: upload quickstart journal
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: support-quickstart-${{ github.ref_name }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/support-quickstart
+          name: ${{ matrix.scenario }}-quickstart-${{ github.ref_name }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/${{ matrix.scenario }}-quickstart
