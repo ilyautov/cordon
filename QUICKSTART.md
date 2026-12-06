@@ -1,5 +1,7 @@
 # Quickstart
 
+**Evaluating a business workflow?** Use the [offline policy check](docs/workflow-policy-check.md) to compare intended and observed decisions for ordinary and out-of-scope actions.
+
 **Using Codex CLI?** Follow the [Codex quickstart](docs/quickstart-codex.md) to install Cordon, verify a live hook decision and review an open GitHub PR.
 
 Five minutes from nothing to an agent that cannot be told what to do by a web page. If you want the reasoning instead of the commands, read the [README](README.md); if you want every knob, read [docs/install.md](docs/install.md).

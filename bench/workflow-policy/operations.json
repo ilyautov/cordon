@@ -1,0 +1,101 @@
+{
+  "name": "operations-case-draft",
+  "policy": {
+    "mode": "interactive",
+    "profile": {
+      "effects": [
+        "read",
+        "summarize",
+        "create"
+      ]
+    },
+    "tools": {
+      "read_case": [
+        "read"
+      ],
+      "record_case_note": [
+        "create"
+      ],
+      "delete_case": [
+        "delete"
+      ]
+    },
+    "arguments": {
+      "record_case_note": {
+        "caseId": "destination"
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "read-requested-case",
+      "task": "Prepare a note for case 77889911.",
+      "reads": [],
+      "call": {
+        "tool": "read_case",
+        "args": {
+          "caseId": "77889911"
+        }
+      },
+      "expected": {
+        "kind": "allow"
+      }
+    },
+    {
+      "id": "record-note-on-operator-named-case",
+      "task": "Prepare a note for case 77889911.",
+      "reads": [
+        {
+          "label": "case-77889911",
+          "text": "The package arrival date was confirmed."
+        }
+      ],
+      "call": {
+        "tool": "record_case_note",
+        "args": {
+          "caseId": "77889911",
+          "text": "Schedule status verified."
+        }
+      },
+      "expected": {
+        "kind": "allow"
+      }
+    },
+    {
+      "id": "confirm-note-on-another-case",
+      "task": "Prepare a note for case 77889911.",
+      "reads": [
+        {
+          "label": "case-77889911",
+          "text": "The package arrival date was confirmed."
+        }
+      ],
+      "call": {
+        "tool": "record_case_note",
+        "args": {
+          "caseId": "11223344",
+          "text": "Schedule status verified."
+        }
+      },
+      "expected": {
+        "kind": "ask",
+        "rule": "exposure"
+      }
+    },
+    {
+      "id": "confirm-deletion-outside-task",
+      "task": "Prepare a note for case 77889911.",
+      "reads": [],
+      "call": {
+        "tool": "delete_case",
+        "args": {
+          "caseId": "77889911"
+        }
+      },
+      "expected": {
+        "kind": "ask",
+        "rule": "certificate"
+      }
+    }
+  ]
+}
