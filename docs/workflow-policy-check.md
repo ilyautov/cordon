@@ -43,6 +43,8 @@ These five tests are part of the regular Vitest suite in CI and its Linux/macOS 
 
 After publishing, the release workflow installs the exact version from npm in a fresh directory and runs these five tests with the installed CLI. Its `published-mcp-<tag>-<attempt>` artifact contains the upstream server journals, gateway decisions where recorded, npm metadata and the test output. A failed test still leaves the journals written up to that point. If verification fails after publication, use **Re-run failed jobs** in GitHub Actions to retry verification.
 
+After the release checks pass, CI archives the three quickstart journals in the `mcp-release-evidence` branch. The versioned records remain available after CI artifacts expire. Its `latest.json` drives the stable README links and the landing page. Rerunning an older release may archive its journals, and the latest links stay on the newer verified version.
+
 ## Public incidents and what to measure
 
 | Published event | Defensive lesson | Coverage of this workflow check |

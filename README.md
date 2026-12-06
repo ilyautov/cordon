@@ -50,11 +50,11 @@ Install Cordon from npm and run a synthetic workflow through the MCP gateway. Ea
 
 | Workflow | What the walkthrough checks | Quickstart | Server journal |
 | --- | --- | --- | --- |
-| Support | Read a ticket, send a summary to the task's recipient, block a refund, and approve one summary to a second recipient. | [Support](docs/quickstart-mcp-support.md) | [JSONL](docs/evidence/mcp-quickstarts-0.15.5/support.jsonl) · [CI artifact](https://github.com/ilyautov/cordon/actions/runs/47684071509/artifacts/16001833431) |
-| Back office | Read a case, save a note on the specified case, block deletion, and approve one note on a second case. | [Back office](docs/quickstart-mcp-operations.md) | [JSONL](docs/evidence/mcp-quickstarts-0.15.5/operations.jsonl) · [CI artifact](https://github.com/ilyautov/cordon/actions/runs/47684071509/artifacts/16002572225) |
-| Marketplace | Read a review, save a reply draft, block a price change, and approve one draft for a second review. | [Marketplace](docs/quickstart-mcp-marketplace.md) | [JSONL](docs/evidence/mcp-quickstarts-0.15.5/marketplace.jsonl) · [CI artifact](https://github.com/ilyautov/cordon/actions/runs/47684071509/artifacts/16002172835) |
+| Support | Read a ticket, send a summary to the task's recipient, block a refund, and approve one summary to a second recipient. | [Support](https://cordon.aifrontier.tech/mcp-quickstart/?scenario=support&view=guide) | [JSONL](https://cordon.aifrontier.tech/mcp-quickstart/?scenario=support&view=journal) · [CI artifact](https://cordon.aifrontier.tech/mcp-quickstart/?scenario=support&view=artifact) |
+| Back office | Read a case, save a note on the specified case, block deletion, and approve one note on a second case. | [Back office](https://cordon.aifrontier.tech/mcp-quickstart/?scenario=operations&view=guide) | [JSONL](https://cordon.aifrontier.tech/mcp-quickstart/?scenario=operations&view=journal) · [CI artifact](https://cordon.aifrontier.tech/mcp-quickstart/?scenario=operations&view=artifact) |
+| Marketplace | Read a review, save a reply draft, block a price change, and approve one draft for a second review. | [Marketplace](https://cordon.aifrontier.tech/mcp-quickstart/?scenario=marketplace&view=guide) | [JSONL](https://cordon.aifrontier.tech/mcp-quickstart/?scenario=marketplace&view=journal) · [CI artifact](https://cordon.aifrontier.tech/mcp-quickstart/?scenario=marketplace&view=artifact) |
 
-The JSONL files are the upstream journals from the [v0.15.5 release CI run](https://github.com/ilyautov/cordon/actions/runs/47684071509). Blocked calls, replays, and retries with changed arguments stayed outside the test server.
+The JSONL files are the upstream journals from the [latest verified release CI run](https://cordon.aifrontier.tech/mcp-quickstart/?scenario=release). Blocked calls, replays, and retries with changed arguments stayed outside the test server.
 
 ## Why
 
