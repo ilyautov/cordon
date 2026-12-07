@@ -29,7 +29,9 @@ src/session/      state between processes, and its expiry
 src/policy/       loading and defaults, plus protection of Cordon's own files
 src/notify/       the channel to the owner that the agent cannot reach
 src/adapters/     claude-code and gemini-cli: translate harness events, hold no security logic;
-                  codex, kimi and deepseek: the claude-code adapter with a dialect of what each harness honours;
+                  codex, kimi, deepseek and zcode: the claude-code adapter with a dialect of what each harness honours;
+                  opencode: the plugin OpenCode loads and the command that writes it. Each event starts the
+                  claude-code adapter's hook in a process of its own, so a crash cannot take the server down;
                   mcp: a stdio JSON-RPC gateway in front of one subprocess or Streamable HTTP endpoint, same rule;
                   langchain: a createAgent middleware, same rule — beforeModel feeds the user
                   turn, wrapToolCall carries the gate and the observation
@@ -49,7 +51,7 @@ node scripts/no-invisible.mjs
 node scripts/check-claims.mjs
 ```
 
-All five have to be green before a commit. `npm run build` matters more than it looks: `plugin/dist/cli.js` is committed, so a source change without a rebuild ships a bundle that does not match the sources, and the bundle is what actually runs in the harness.
+All five have to be green before a commit. `npm run build` matters more than it looks: `plugin/dist/cli.js` is committed, so a source change without a rebuild ships a bundle that does not match the sources, and the bundle is what actually runs in the harness. Build it in a checkout whose `node_modules` is a directory of its own: through a symbolic link to another checkout, esbuild writes that checkout's path into the bundle beside every dependency, the test that compares the bundle with its sources passes on that machine and fails in CI.
 
 Run `npm test` and `node scripts/check-claims.mjs` sequentially. The claims check launches Vitest internally; concurrent full suites have triggered time-bounded test and approval failures under load.
 

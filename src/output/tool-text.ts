@@ -33,6 +33,12 @@ export interface Extracted {
   links: string[]
   /** A source-selected identifier that stays intact but still counts as a read. */
   opaque: boolean
+  /**
+   * A line the harness wrote itself at the head of the result, the call's own
+   * argument come back (`harnessLines`). It is taken out of `parts`: scanned
+   * as a label, never recorded as what the source said.
+   */
+  harnessLine?: string
 }
 
 /**
@@ -109,6 +115,30 @@ const OPAQUE_KEYS: ReadonlySet<string> = new Set([
   'nextcursor', 'uritemplate',
   'cwd', 'model', 'version', 'timestamp', 'date',
   'oldstring', 'newstring',
+])
+
+/**
+ * Lines a harness writes itself, at the head of a result or in place of one,
+ * by the name of the tool that answers with them. OpenCode 2.2.7 was measured:
+ *
+ *   - `read` answers "Read file <path>, lines <a>-<b>" and then the numbered
+ *     lines, and "File not found: <path>" when there is no file;
+ *   - `webfetch` fails with "Unable to fetch <url>" or "Transport error
+ *     (GET <url>)".
+ *
+ * Each is the call's own argument come back. Recorded as what the source
+ * said, it made every later call holding that path or link a value "that came
+ * from" the file or the page (measured live: after one read, a shell command
+ * naming the file by absolute path was refused). A line of the harness is a
+ * label: still scanned for a hidden layer, never provenance.
+ *
+ * Matched whole and at the very start, and only for the tool named: a server
+ * chooses its own text, and its name tells nothing. A line that fails to
+ * match stays content, which costs a refusal and never a pass.
+ */
+const HARNESS_LINES: ReadonlyMap<string, readonly RegExp[]> = new Map([
+  ['read', [/^Read file [^\n]+, lines \d+-\d+\n/u, /^File not found: [^\n]+\n?$/u]],
+  ['webfetch', [/^Unable to fetch \S+\n?$/u, /^Transport error \([A-Z]+ \S+\)\n?$/u]],
 ])
 
 /**
@@ -190,13 +220,26 @@ export function extractText(tool: string, response: unknown, textless = false, k
   // ("Wrote 1 bytes to notes.txt"), and read as content it marked the session
   // as having read something untrusted after every edit the model made.
   if (textless || TEXTLESS.has(tool)) return { known: true, parts: [], unseen: false, links: [], opaque: false }
-  if (typeof response === 'string') return { known: true, parts: [{ text: response, content: true }], unseen: false, links: [], opaque: false }
-
   const scan: Scan = { keys, parts: [], known: true, nodes: 0, size: 0, unseen: false, links: [], opaque: false }
-  visit(response, '', 0, scan)
-  return scan.known
-    ? { known: true, parts: scan.parts, unseen: scan.unseen, links: scan.links, opaque: scan.opaque }
-    : { known: false, parts: [], unseen: false, links: [], opaque: false }
+  if (typeof response === 'string') scan.parts.push({ text: response, content: true })
+  else visit(response, '', 0, scan)
+  if (!scan.known) return { known: false, parts: [], unseen: false, links: [], opaque: false }
+
+  const first = scan.parts[0]
+  let harnessLine: string | undefined
+  if (first?.content === true) {
+    for (const line of HARNESS_LINES.get(tool) ?? []) {
+      const head = line.exec(first.text)
+      if (head === null) continue
+      harnessLine = head[0]
+      scan.parts[0] = { text: first.text.slice(head[0].length), content: true }
+      break
+    }
+  }
+  return {
+    known: true, parts: scan.parts, unseen: scan.unseen, links: scan.links, opaque: scan.opaque,
+    ...(harnessLine === undefined ? {} : { harnessLine }),
+  }
 }
 
 /**
@@ -210,6 +253,8 @@ export function extractText(tool: string, response: unknown, textless = false, k
 export function replaceText(tool: string, response: unknown, parts: string[]): unknown {
   const found = extractText(tool, response)
   if (!found.known || found.parts.length !== parts.length) return response
+  // The harness's own line goes back in front of what replaced the rest.
+  if (found.harnessLine !== undefined) parts = [found.harnessLine + (parts[0] ?? ''), ...parts.slice(1)]
   if (typeof response === 'string') return parts[0] ?? response
   if (TEXTLESS.has(tool)) return response
 

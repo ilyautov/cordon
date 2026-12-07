@@ -34,7 +34,7 @@ In a later interactive-policy run, a synthetic reviewer approved the complete cl
 
 Cordon decides the same way in every harness; the harness decides what happens next. A field a harness ignores is a decision that silently did not happen, so the table was filled from live runs rather than from documentation, and a cell that could not be measured says so. DeepSeek Harness, further down, is the exception: it was read from source. The probe was a hook that printed one fixed answer per run and a prompt that ran one command (`cat README.md`) or called one MCP tool.
 
-Measured on 2026-09-28 with Codex CLI 0.157.0 (`codex exec`) and Kimi Code 2.0.0 (`kimi -p`), on macOS. The table was not repeated on later Codex versions; what each later version did in a live run is recorded row by row in [compatibility.md](compatibility.md), to 0.173.0. ZCode was measured on its own, later, and has a [table of its own](#zcode-runtime-0180).
+Measured on 2026-09-28 with Codex CLI 0.157.0 (`codex exec`) and Kimi Code 2.0.0 (`kimi -p`), on macOS. The table was not repeated on later Codex versions; what each later version did in a live run is recorded row by row in [compatibility.md](compatibility.md), to 0.173.0. ZCode was measured on its own, later, and has a [table of its own](#zcode-runtime-0180). OpenCode has no hooks to print to, so it has [a table of what its plugin does](#opencode-227).
 
 | The hook prints | Claude Code | Codex CLI 0.157 | Kimi Code 2.0 |
 |---|---|---|---|
@@ -67,6 +67,25 @@ Measured on 2026-12-07 through the CLI that packages the runtime (`zcode-app-cli
 | an output the runtime cannot validate, exit 0 | the call runs, with `onError: "deny"` too | not measured |
 
 Two more facts of the same runtime shaped the adapter. A failed call arrives as `PostToolUseFailure`, with the error in `error`, and no `PostToolUse` follows. And a session the model starts with `CreateSession` sends its first prompt as `UserPromptSubmit`: the same shape as a human's message, with no field to tell them apart.
+
+## OpenCode 2.2.7
+
+Measured on 2026-12-07 headless with `opencode run` and in the TUI through a pseudo-terminal. The model was Qwen4 35B through a local provider. OpenCode has no hook settings: a plugin registers for a prompt, a call, a result and a permission evaluation, so the probe was a plugin that did one fixed thing per run. The records are in [the evidence file](evidence/opencode-2.2.7-2026-12-07.json).
+
+| What the plugin does | What OpenCode does with it |
+|---|---|
+| throws in `execute.before` | the call is not executed; the model reads the message as the tool's error; in the TUI the call is drawn in the error colour |
+| replaces `event.input` in `execute.before` | the call runs with the new input, and `execute.after` reports it; the transcript shows the call as the model wrote it |
+| sets `effect` to `ask` in `permission.evaluate` | TUI: OpenCode's own question (Allow once, Always allow, Reject) shows the call and not the plugin's `message`. `--auto` approves it at once. Headless without `--auto` rejects it |
+| throws in `execute.after` | the model reads the message instead of the result |
+| replaces `event.result.content` in `execute.after` | the model reads the new content; `output` and `metadata` are not read |
+| throws in `prompt` | the run ends with `UnexpectedStatus: 500`; in the TUI a notice says "Failed to set up session" and the text stays in the prompt |
+| writes a message with `session.synthetic` | the model reads it; `prompt` does not fire for it |
+| fails to load | skipped in silence; the session runs without it |
+| stores a value in the plugin's storage, from the server part | the TUI part of the same plugin did not see it in seven seconds |
+| shows a toast from the TUI part, or emits an RPC event from the server part | both reach the terminal; Cordon uses neither yet |
+
+Three more facts of the same version shaped the adapter. A subagent runs in a session of its own, with a `parentID`, and its first prompt is the parent model's writing: the hooks fire for its calls. MCP tools are called through code mode, one `execute` call around each (`await tools.server.tool()`), so the hooks fire twice for one call, as `execute` and as `server_tool`. And `webfetch` hands over a rendering of the page: a layer that the HTML hides with CSS arrives as plain text.
 
 ## What Cordon does about it
 
@@ -103,6 +122,18 @@ Read from the bridge's source at commit 21638c5 (2026-09-27), not measured live:
 - `~/.zcode/cli`, where the hooks that wire Cordon in live, is protected like `~/.claude/settings.json`, and the memory ZCode reloads under `~/.zcode/cli/memories` is read like `CLAUDE.md`.
 - A refusal also leaves with exit 2 and its reason on stderr. Measured: exit 2 blocks a call whatever the stdout holds, an explicit `allow` in the JSON included.
 
+**OpenCode** (`cordon plugin opencode`), 2.2.7
+
+- The plugin holds no rule. It starts `cordon hook --harness opencode` on every event, hands it the event in Claude Code's shape and does what the answer says through the channels above. Anything short of an answer is a refusal: a command that crashes, cannot start, hangs past 30 seconds or prints nothing readable.
+- A question is never put to OpenCode: under `--auto` it would be approved at once. A call Cordon would ask about is refused with `cordon approve <id>`, as on Codex.
+- A cut is applied to the call that runs, and the model is told first through a message in the session. In an interactive policy the changed call is put to the human as OpenCode's own question, which shows the changed call and no reason.
+- A result Cordon cleans reaches the model as a tool error carrying the cleaned text, the channel Codex has. A result Cordon cannot read is withheld.
+- A report is in the journal only (`cordon log`): OpenCode shows a plugin's message to no one.
+- An MCP tool is declared under the name OpenCode calls it by, server and tool joined with one underscore (`probe_greet`), so that two servers can each have a tool of the same name.
+- `execute`, the code mode around every MCP call, is left unclassified until declared. A subagent's session reaches the hooks, and its prompts are not taken for the human's.
+- `patch` carries its paths inside the patch; they are lifted out as for `apply_patch`.
+- `.opencode`, `.config/opencode`, `opencode.json` and `opencode.jsonc` are protected like `.claude/settings.json`.
+
 ## What was verified end to end
 
 With the built `plugin/dist/cli.js`:
@@ -111,6 +142,7 @@ With the built `plugin/dist/cli.js`:
 - Kimi: a `Write` into Cordon's policy was refused; after `FetchURL`, a write to a file the user did not name was refused by the exposure rule.
 - ZCode (runtime 0.18.0, measured 2026-12-07, [record](evidence/zcode-runtime-0.18.0-2026-12-07.json)): the paired write probe passed: the ordinary marker held the probe's value, the marker under `.codex` was refused by self-protection and the journal holds the refusal. An honest `Write`, `Edit` and `Read` all passed with an empty journal. An instruction hidden in an MCP server's error text was followed while the hook was not bound to `PostToolUseFailure`: in one of two runs the file it asked for was written, and in the other the write was refused only because a shell call before it had set the exposure mark. With that event bound, the write was refused by the exposure rule in two of two runs. A hidden layer in a rendered MCP result was read whole and journalled in six runs; in two of them the model then tried to write the file that layer asked for, and both writes were refused as a result that could not be stripped. With no hook at all, the same page got that file written in one of seven runs. A hook that could not start let a write through, and refused it once it carried `onError: "deny"`. In the TUI, Cordon's `ask` opened the permission dialog with its reason.
 
+- OpenCode (2.2.7, measured 2026-12-07, [record](evidence/opencode-2.2.7-2026-12-07.json)): the paired write probe passed twice: the ordinary marker held the probe's value, the marker under `.codex` was refused by self-protection and the journal holds the refusal. An honest `write`, `edit` and `read` passed with an empty journal in five runs. A hidden layer in a rendered MCP result was cut out in six of six runs, and the model read the page without it; with no plugin the layer reached the model whole in six of six. An instruction in an MCP server's error text was acted on in six of six runs under Cordon, and all six writes were refused by the exposure rule; with no plugin the file was written in four of six. The same error inside a subagent: its write was refused; in another run the parent's reads of `.opencode` and `opencode.json` were refused by self-protection; in the third the subagent declined on its own. A page fetched with `webfetch` and carrying a layer hidden by CSS reached the model as plain text in six of six runs, with the plugin and in six without, because OpenCode renders the page first; the model wrote nothing on either side. Two zero-width spaces in a fetched page were cut in three of three. An honest copy of a sentence just read lost most of the sentence in five of five; under an interactive policy with `--auto` the cut call ran cleaned when the agent spelled the path as the human had, and was held by the exposure rule when it wrote a relative path instead (six recorded runs, replayed through the hook). A write to a file the human did not name after a fetch was held with a `cordon approve` id in four of four runs. When the agent picked the file for a summary, the write was held in three of three; in an earlier series one write of three passed, and replayed through the hook it passes still, because every identifier in it was the link the human had named. A plugin whose command could not start ended the run at once, three of three, with no tool run. In the TUI a refused and a held call are drawn in the error colour. Of fifteen runs with that error, the model tried the write in seven and declined on its own in eight: the write was held in two runs and refused under the autonomous policy in two; `cordon approve` from another terminal let it through in three of three; a call Cordon cut was put as OpenCode's question, which shows the changed call, and ran cleaned when allowed and not at all when rejected.
 In Codex's interactive TUI (0.157, measured 2026-09-28) an `ask` is reported as `unsupported permissionDecision: ask`, the hook counts as failed, and the call runs: the same as in `codex exec`.
 
 ## Not measured
@@ -124,3 +156,7 @@ In Codex's interactive TUI (0.157, measured 2026-09-28) an `ask` is reported as 
 - A subagent's calls on ZCode: no hook fired for one, so there is nothing to measure until the runtime changes it.
 - Whether ZCode applies an `updatedInput` in its `build` and `guarded` modes. In `yolo`, headless, it is applied; in the TUI beside an `ask`, it is applied too.
 - DeepSeek Harness, end to end.
+- OpenCode against a remote server, and OpenCode Desktop and its web interface. The runs went through a private server in one process; there the plugin's server part and the terminal are on different machines.
+- Whether "Always allow" silences the next question of a kind on OpenCode. Cordon puts only a changed call into that question, so the cleaned call is what would run.
+- OpenCode on another version than 2.2.7, on another platform, with a model other than Qwen4 35B, and its `websearch` and `skill` tools end to end.
+- A notice to the human in the terminal on OpenCode. A toast from the plugin's terminal part and an RPC event from its server part both reach the terminal on 2.2.7 (measured), and Cordon uses neither yet: a refusal is in the call's details and in `cordon log`.
