@@ -219,6 +219,11 @@ export function cordonPlugin(command: string[], options: PluginOptions = {}): Co
         try {
           session = await ctx.session.get({ sessionID: event.sessionID })
         } catch (error) {
+          // The prompt is neither refused nor registered: nothing in it names
+          // a destination or lifts the hold, so every exemption it could have
+          // given is missing and the calls after it are held the more. A
+          // prompt is never refused on this path (the handler only registers
+          // it), so nothing of a denial is lost with it.
           warn(`the prompt of session ${event.sessionID} was not handed to Cordon: ${described(error)}`)
           return
         }
