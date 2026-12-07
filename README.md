@@ -127,7 +127,7 @@ Cordon evaluates the calls routed through its adapters against an owner policy. 
 
 [AgentDojo methodology, task completion and observed outcomes](docs/agentdojo.md) · [Host compatibility and live versions](docs/compatibility.md) · [Model-origin and OS isolation evidence](docs/model-origin-benchmark.md)
 
-[![CI](https://github.com/ilyautov/cordon/actions/workflows/ci.yml/badge.svg)](https://github.com/ilyautov/cordon/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Version](https://img.shields.io/badge/version-0.16.0-blueviolet)](CHANGELOG.md)
+[![CI](https://github.com/ilyautov/cordon/actions/workflows/ci.yml/badge.svg)](https://github.com/ilyautov/cordon/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Version](https://img.shields.io/badge/version-0.17.0-blueviolet)](CHANGELOG.md)
 
 ## Installation
 

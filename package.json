@@ -1,6 +1,6 @@
 {
   "name": "@ilyautov/cordon",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "description": "A deterministic policy gate for observable AI agent actions, with no AI inside. For Claude Code, Codex CLI, Kimi Code, DeepSeek Harness, Gemini CLI, ZCode, OpenCode, MCP hosts and LangChain.",
   "keywords": [
     "prompt-injection",
