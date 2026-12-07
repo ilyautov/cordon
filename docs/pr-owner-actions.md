@@ -1,4 +1,6 @@
-# Draft GitHub owner actions
+# GitHub owner actions
+
+The local PR review and guarded merge are experimental: tested and opt-in, and their commands may change between releases.
 
 The local reviewer records the repository, PR, head SHA, base branch and SHA, review run, and SHA-256 of the exact diff. Generate a fresh receipt if an earlier reviewer recorded only the head. A merge proposal is advisory. Inspect the review output and diff before issuing an approval.
 

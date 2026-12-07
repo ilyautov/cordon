@@ -1,6 +1,6 @@
 # Local GitHub PR review
 
-This opt-in workflow runs Codex locally against pinned PR head and base commits. It saves a local receipt of a completed review and any merge proposal. The GitHub client in this workflow makes read-only requests to github.com.
+This opt-in workflow is experimental: tested, and its commands may change between releases. It runs Codex locally against pinned PR head and base commits. It saves a local receipt of a completed review and any merge proposal. The GitHub client in this workflow makes read-only requests to github.com.
 
 | Surface | Content |
 | --- | --- |
@@ -30,4 +30,4 @@ The JSON event stream contains the local review output. The receipt is written o
 
 The receipt identifies the diff observed at the tool boundary and whether the model proposed a merge. Inspect the review output and the diff yourself. The comparison is limited to complete text diffs below GitHub's file limit and the reader's size limit. Check the current head and base before relying on the receipt. The tool result identifies the diff at the tool boundary. Model context and reasoning depend on the host.
 
-For a review that can authorize a guarded merge, set `CORDON_PR_MERGE_PROFILE_FILE` in the trusted runner environment. The runner records the exact repository protection in the receipt and withholds it if protection changes during the review. See [guarded merge setup](pr-owner-actions-draft.md#guarded-merge).
+For a review that can authorize a guarded merge, set `CORDON_PR_MERGE_PROFILE_FILE` in the trusted runner environment. The runner records the exact repository protection in the receipt and withholds it if protection changes during the review. See [guarded merge setup](pr-owner-actions.md#guarded-merge).

@@ -136,7 +136,7 @@ npm install @ilyautov/cordon
 npx cordon scan README.md
 ```
 
-Node 22 or newer is required. Cordon's gate makes no network requests and no model calls. The opt-in PR review example uses a local agent and GitHub API. For an organization, deploy the hooks through Claude Code managed settings so a repository cannot switch them off ([docs/enterprise.md](docs/enterprise.md)).
+Node 22 or newer is required. Cordon's gate makes no network requests and no model calls. The [local PR review and guarded merge](docs/pr-review-workflow.md) are experimental: they use a local agent and the GitHub API. For an organization, deploy the hooks through Claude Code managed settings so a repository cannot switch them off ([docs/enterprise.md](docs/enterprise.md)).
 
 ## What this is NOT
 

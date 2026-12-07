@@ -136,7 +136,7 @@ npm install @ilyautov/cordon
 npx cordon scan README.md
 ```
 
-Нужна Node 22 или новее. Cordon не делает сетевых запросов и не вызывает моделей. Для организации хуки разворачиваются через managed settings Claude Code, чтобы репозиторий не мог их выключить ([docs/enterprise.md](docs/enterprise.md)).
+Нужна Node 22 или новее. Cordon не делает сетевых запросов и не вызывает моделей. Локальная [проверка pull request и защищённое слияние](docs/pr-review-workflow.md) экспериментальны: они используют локального агента и API GitHub. Для организации хуки разворачиваются через managed settings Claude Code, чтобы репозиторий не мог их выключить ([docs/enterprise.md](docs/enterprise.md)).
 
 ## Чем это НЕ является
 
