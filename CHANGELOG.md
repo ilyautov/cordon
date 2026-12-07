@@ -34,6 +34,8 @@ Both READMEs name the platforms: Linux and macOS are tested on Node 22 and 24, a
 
 The install skill, the one the ClawHub workflow publishes, matches the README again. It quoted attack success falling from 79% to 7% where the README and the report say from 56% to 10%. It said the MCP gateway and the LangChain middleware had not been run live, though [live runs of both](docs/live-run.md) had been recorded in September. It described four of the nine things Cordon keeps on disk. The skill now points at the pages that are kept current, the harness table, the compatibility matrix, the list of what Cordon is not and the [table of what it keeps](PRIVACY_POLICY.md#what-is-written-to-disk), and keeps its caution that no live run of Gemini CLI is recorded.
 
+The [compatibility matrix](docs/compatibility.md#hosts-with-no-run-recorded-on-their-current-version) names the hosts with no run recorded on the version in use: Gemini CLI, the LangChain middleware on langchain 1.6.10, and Claude Code later than 2.1.282. The newest successful Claude Code runs are from 26 September 2026. Until a dated run says what the host did, a guide for one of these describes what the adapter was built to do.
+
 ## [0.16.0] - 2026-12-07
 
 ### Added
