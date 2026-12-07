@@ -258,7 +258,7 @@ describe('doctor: the default source view', () => {
     // Cordon does not give.
     const report = doctor(home())
 
-    expect(report.harnesses.map((h) => h.name).sort()).toEqual(['claude-code', 'codex', 'deepseek', 'gemini-cli', 'kimi'])
+    expect(report.harnesses.map((h) => h.name).sort()).toEqual(['claude-code', 'codex', 'deepseek', 'gemini-cli', 'kimi', 'zcode'])
 
     const gemini = report.harnesses.find((h) => h.name === 'gemini-cli')
     expect(gemini?.limits.join(' ')).toContain('tool result')
@@ -280,6 +280,13 @@ describe('doctor: the default source view', () => {
     const deepseek = report.harnesses.find((h) => h.name === 'deepseek')?.limits.join(' ') ?? ''
     expect(deepseek).toMatch(/not measured live/)
     expect(deepseek).toMatch(/no message counts as yours/)
+    // ZCode, measured live on runtime 0.18.0: no prompt counts as the
+    // human's, a result can be neither replaced nor withheld, and a subagent
+    // runs with no hooks.
+    const zcode = report.harnesses.find((h) => h.name === 'zcode')?.limits.join(' ') ?? ''
+    expect(zcode).toMatch(/no message counts as yours/)
+    expect(zcode).toMatch(/cannot replace or withhold/)
+    expect(zcode).toMatch(/subagent/)
   })
 
   it("doctor's output states the second harness's limits in words", () => {

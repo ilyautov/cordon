@@ -10,6 +10,7 @@ import { runHook as runGeminiHook } from './adapters/gemini-cli/main.js'
 import { runHook as runCodexHook } from './adapters/codex/main.js'
 import { runHook as runKimiHook } from './adapters/kimi/main.js'
 import { runHook as runDeepseekHook } from './adapters/deepseek/main.js'
+import { runHook as runZcodeHook } from './adapters/zcode/main.js'
 import { httpEndpoint, httpIdentity } from './adapters/mcp/http.js'
 import { runGateway } from './adapters/mcp/gateway.js'
 import { connectSocketGateway, serveSocketGateway } from './adapters/mcp/socket.js'
@@ -31,11 +32,11 @@ import { APPROVAL_TTL_MS, ApprovalStore, MAX_SHOWN_ARGS, type ShownRequest } fro
 import { PinStore, type PinChange } from './session/pins.js'
 import { renderPinChange } from './output/pin-change.js'
 import { MemoryLedger } from './session/memory.js'
-import { CLAUDE_CODE, CODEX, policyForDialect } from './adapters/claude-code/dialect.js'
+import { CLAUDE_CODE, CODEX, ZCODE, policyForDialect } from './adapters/claude-code/dialect.js'
 import { pairedProbe, recordedRefusal } from './diagnostics/probe.js'
 
 const USAGE =
-  'usage: cordon scan <file|-> [--json] | cordon hook [--harness claude-code|gemini|codex|kimi|deepseek] | cordon mcp [--wait-for-approval-ms N] -- <server command...> | cordon mcp [--wait-for-approval-ms N] --url URL | cordon mcp serve --socket PATH [--wait-for-approval-ms N] -- <server command...> | cordon mcp connect --socket PATH --owner-uid UID | cordon mcp changes [--show <id>] | cordon mcp approve-change <id> [--read] | cordon mcp approve -- <server command...> | cordon mcp approve --url URL | cordon doctor [--json] | cordon probe codex [--check ID] | cordon probe codex|claude-code --pair [--check ID [--host-version VERSION]] | cordon init [--profile locked|research|documents|coding|service] [--force] | cordon log [--last N] [--json] | cordon approve [id [--show|--read] [--as name]] | cordon policy check|explain [file] | cordon policy apply <file> [--accept-warnings] [--as name] | cordon audit [dir] [--json|--sarif] [--fail-on high|medium|low]'
+  'usage: cordon scan <file|-> [--json] | cordon hook [--harness claude-code|gemini|codex|kimi|deepseek|zcode] | cordon mcp [--wait-for-approval-ms N] -- <server command...> | cordon mcp [--wait-for-approval-ms N] --url URL | cordon mcp serve --socket PATH [--wait-for-approval-ms N] -- <server command...> | cordon mcp connect --socket PATH --owner-uid UID | cordon mcp changes [--show <id>] | cordon mcp approve-change <id> [--read] | cordon mcp approve -- <server command...> | cordon mcp approve --url URL | cordon doctor [--json] | cordon probe codex [--check ID] | cordon probe codex|claude-code|zcode --pair [--check ID [--host-version VERSION]] | cordon init [--profile locked|research|documents|coding|service] [--force] | cordon log [--last N] [--json] | cordon approve [id [--show|--read] [--as name]] | cordon policy check|explain [file] | cordon policy apply <file> [--accept-warnings] [--as name] | cordon audit [dir] [--json|--sarif] [--fail-on high|medium|low]'
 
 /**
  * Event parsing depends on the harness, so the harness is named explicitly.
@@ -51,6 +52,7 @@ const HARNESSES: ReadonlyMap<string, (stdin: string) => string> = new Map([
   ['codex', runCodexHook],
   ['kimi', runKimiHook],
   ['deepseek', runDeepseekHook],
+  ['zcode', runZcodeHook],
 ])
 
 function readInput(path: string | undefined): string {
@@ -136,7 +138,7 @@ export function main(argv: string[]): number | Promise<number> {
  * would read as a promise.
  */
 export interface HarnessReport {
-  name: 'claude-code' | 'gemini-cli' | 'codex' | 'kimi' | 'deepseek'
+  name: 'claude-code' | 'gemini-cli' | 'codex' | 'kimi' | 'deepseek' | 'zcode'
   limits: string[]
 }
 
@@ -187,6 +189,20 @@ const HARNESS_LIMITS: readonly HarnessReport[] = [
       'the bridge logs a hook\'s message to you and shows it to no one: what Cordon reports rather than cuts is only in the journal (cordon log)',
       'the bridge hands the hook only the text blocks of a result; anything else in it reaches the model unscanned',
       'a hook that crashes or fails to start lets the call through, and the bridge waits ten minutes for one that hangs unless the config sets a timeout',
+    ],
+  },
+  // Measured live on ZCode runtime 0.18.0 (docs/harnesses.md).
+  {
+    name: 'zcode',
+    limits: [
+      'no message counts as yours: a session the model starts sends its first prompt as your message, and nothing tells them apart, so nothing you write names a destination, and after an untrusted read every call that acts is refused for the rest of the session',
+      'the runtime cannot replace or withhold a tool result: a hidden layer in something read rendered (a fetched page) reaches the model, and calls that act are held; in a file read as source text it is reported',
+      'a message Cordon writes to you is shown to no one: what it reports rather than cuts is only in the journal (cordon log)',
+      'a subagent (Agent) runs with no hooks at all, so its calls are never seen: it is refused, and approving it opens that gap',
+      'a headless run (zcode -p) puts a question to no one: use an autonomous policy there',
+      'a hook that crashes or hangs lets the call through unless it is registered with onError: deny; an output the runtime cannot validate passes even then',
+      'a failed call arrives as its own event, PostToolUseFailure: bind the hook to it too, or an MCP server\'s error text reaches the model unread',
+      'one invalid value in the settings file turns off every hook in the file, and nothing says so',
     ],
   },
 ]
@@ -1086,11 +1102,13 @@ function hook(args: string[]): number {
   }
   const output = run(stdin)
   process.stdout.write(output + '\n')
-  // Only where exit 2 is known to block: Claude Code and Codex measured live,
-  // DeepSeek Harness read from its bridge's codec.
+  // Only where exit 2 is known to block: Claude Code, Codex and ZCode
+  // measured live, DeepSeek Harness read from its bridge's codec. On ZCode
+  // the code is the stronger of the two: it blocked a call beside an explicit
+  // allow in the JSON.
   // Gemini CLI's own semantics were never run live, and on Kimi the JSON
   // refusal is the form measured.
-  if (named !== 'claude-code' && named !== 'codex' && named !== 'deepseek') return 0
+  if (named !== 'claude-code' && named !== 'codex' && named !== 'deepseek' && named !== 'zcode') return 0
   const exit = exitFor(output)
   if (exit.stderr !== '') process.stderr.write(exit.stderr + '\n')
   return exit.code
@@ -1504,15 +1522,15 @@ function probe(args: string[]): number {
   const versioned = pair && options.length === 4 && versionFlag === '--host-version'
     && typeof hostVersion === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9.+ _()-]{0,79}$/u.test(hostVersion)
   const check = (options.length === 2 || versioned) && flag === '--check' && /^[a-f0-9]{32}$/u.test(supplied ?? '')
-  if ((harness !== 'codex' && !(pair && harness === 'claude-code')) || (!start && !check)) {
-    process.stderr.write('usage: cordon probe codex [--check ID] | cordon probe codex|claude-code --pair [--check ID [--host-version VERSION]]\n')
+  if ((harness !== 'codex' && !(pair && (harness === 'claude-code' || harness === 'zcode'))) || (!start && !check)) {
+    process.stderr.write('usage: cordon probe codex [--check ID] | cordon probe codex|claude-code|zcode --pair [--check ID [--host-version VERSION]]\n')
     return 2
   }
   const journal = readJournal('cordon probe')
   if (journal === null) return 1
   const id = supplied ?? randomBytes(16).toString('hex')
   if (pair) {
-    const effective = policyForDialect(journal.policy, harness === 'codex' ? CODEX : CLAUDE_CODE)
+    const effective = policyForDialect(journal.policy, harness === 'codex' ? CODEX : harness === 'zcode' ? ZCODE : CLAUDE_CODE)
     return pairedProbe(harness, id, start, journal.events, policyHash(effective), hostVersion ?? null)
   }
   const path = join(`cordon-probe-${id}`, '.codex', 'marker.txt')

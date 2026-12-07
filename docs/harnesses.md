@@ -34,7 +34,7 @@ In a later interactive-policy run, a synthetic reviewer approved the complete cl
 
 Cordon decides the same way in every harness; the harness decides what happens next. A field a harness ignores is a decision that silently did not happen, so the table was filled from live runs rather than from documentation, and a cell that could not be measured says so. DeepSeek Harness, further down, is the exception: it was read from source. The probe was a hook that printed one fixed answer per run and a prompt that ran one command (`cat README.md`) or called one MCP tool.
 
-Measured on 2026-09-28 with Codex CLI 0.157.0 (`codex exec`) and Kimi Code 2.0.0 (`kimi -p`), on macOS. The table was not repeated on later Codex versions; what each later version did in a live run is recorded row by row in [compatibility.md](compatibility.md), to 0.173.0.
+Measured on 2026-09-28 with Codex CLI 0.157.0 (`codex exec`) and Kimi Code 2.0.0 (`kimi -p`), on macOS. The table was not repeated on later Codex versions; what each later version did in a live run is recorded row by row in [compatibility.md](compatibility.md), to 0.173.0. ZCode was measured on its own, later, and has a [table of its own](#zcode-runtime-0180).
 
 | The hook prints | Claude Code | Codex CLI 0.157 | Kimi Code 2.0 |
 |---|---|---|---|
@@ -47,6 +47,26 @@ Measured on 2026-09-28 with Codex CLI 0.157.0 (`codex exec`) and Kimi Code 2.0.0
 | `updatedMCPToolOutput` on PostToolUse | — | **ignored** (three shapes tried) | — |
 | `decision: block` on PostToolUse | — | the model reads `reason` **instead of** the result, as a tool error | the model read the result |
 | a crash (exit 1), garbage on stdout, a hang past the timeout | the call runs | the call runs | the call runs |
+
+## ZCode, runtime 0.18.0
+
+Measured on 2026-12-07 through the CLI that packages the runtime (`zcode-app-cli` 4.0.0-50): headless with `zcode -p`, and in the TUI through a pseudo-terminal. The model was GLM-5.4. The probe was a hook that printed one fixed answer per run; the records are in [the evidence file](evidence/zcode-runtime-0.18.0-2026-12-07.json).
+
+| The hook prints | `PreToolUse` | `PostToolUse` |
+|---|---|---|
+| `permissionDecision: deny`, with exit 2 and the reason on stderr as Cordon prints it | refused; the model reads the reason | — |
+| exit 2 alone | refused with the text on stderr, beside an explicit `allow` in the JSON too | the model read the result |
+| `permissionDecision: ask` | TUI: a permission dialog shows the reason. Allow once runs the call; "always allow" does not silence the next ask; deny rejects it. Headless: the call did not run, and the reason reached no one | — |
+| `updatedInput`, alone and beside an `ask` | applied; the dialog shows the changed call | — |
+| `decision: block` with a `reason` | blocked; the model reads the reason | ignored |
+| `updatedToolOutput` | — | ignored |
+| `additionalContext` | delivered to the model | delivered to the model |
+| `systemMessage` | shown to no one | shown to no one |
+| a crash (exit 1) | the call runs; with `onError: "deny"` it is refused | the model read the result, with `onError: "deny"` too |
+| a hang past the timeout | the call runs; with `onError: "deny"` it is refused | the model read the result |
+| an output the runtime cannot validate, exit 0 | the call runs, with `onError: "deny"` too | not measured |
+
+Two more facts of the same runtime shaped the adapter. A failed call arrives as `PostToolUseFailure`, with the error in `error`, and no `PostToolUse` follows. And a session the model starts with `CreateSession` sends its first prompt as `UserPromptSubmit`: the same shape as a human's message, with no field to tell them apart.
 
 ## What Cordon does about it
 
@@ -72,12 +92,24 @@ Nothing in the core changes per harness. The adapter picks the strictest answer 
 
 Read from the bridge's source at commit 21638c5 (2026-09-27), not measured live: `deny` and exit 2 block; `ask` maps to the harness's approval, which Cordon does not rely on; `updatedInput` is logged and ignored; `updatedToolOutput` and `updatedMCPToolOutput` are unsupported; a PostToolUse block (a top-level `decision: block`, which `@deepseek-ai/dsh-hook-protocol` ranks with `deny`) turns the result into an error carrying the reason, the same channel Codex has; a `systemMessage` is logged and not shown to anyone; a result reaches the hook flattened to its text blocks, so Cordon counts every untrusted result as read, an inert `ok` included; a hook that fails to run is logged and the call goes on; the default timeout is ten minutes. Cordon treats it as Codex: questions become refusals with `cordon approve <id>`, a cut becomes a refusal, a cleaned result goes through the block. One difference Codex found in review: the bridge sends every message that enters a step as `UserPromptSubmit`, a background job's completion notice included (`background job <id> (<kind>: <label>) finished`, with a label the model chose), and the payload carries no source. So on DeepSeek no prompt is taken as the human's: none names a destination and none lifts the hold after an untrusted read, which then lasts until the session expires, one `cordon approve` at a time. Its built-in tools are lower case (`read`, `write`, `edit`, `glob`, `grep`, `bash`, `web_fetch`, `web_search`, `read_image`, `str_replace_editor`), MCP tools are `mcp__server__tool`.
 
+**ZCode** (`cordon hook --harness zcode`), runtime 0.18.0
+
+- A question is put to the human in the TUI: the permission dialog shows Cordon's reason. A headless run has nobody to ask, so it takes an autonomous policy.
+- A cut is applied: `updatedInput` is honoured, alone and beside an `ask`.
+- No prompt is taken as the user's. A session the model starts with `CreateSession` sends its first prompt as `UserPromptSubmit` and nothing marks it as the model's, so no message names a destination, narrows the certificate or lifts the exposure mark. After an untrusted read every call that acts is refused until the session ends.
+- A tool result can be neither replaced nor withheld. A rendered result with a hidden layer is read whole; the session is marked as for a result of unknown shape and calls that act are refused. A result read as source text is reported, to the journal, since ZCode shows a hook's `systemMessage` to no one.
+- A failed call arrives as `PostToolUseFailure` with the error in `error`, and it is read as a result. The guide binds the hook to that event too.
+- A subagent (`Agent`) runs with no hooks at all, and a session the model starts begins with a clean mark. Both stay unclassified and are refused as undeclared tools. The bookkeeping tools (`TodoWrite`, `TaskOutput`, `ReadSession`, `ListSessions`, `WaitSessions`) are reads.
+- `~/.zcode/cli`, where the hooks that wire Cordon in live, is protected like `~/.claude/settings.json`, and the memory ZCode reloads under `~/.zcode/cli/memories` is read like `CLAUDE.md`.
+- A refusal also leaves with exit 2 and its reason on stderr. Measured: exit 2 blocks a call whatever the stdout holds, an explicit `allow` in the JSON included.
+
 ## What was verified end to end
 
 With the built `plugin/dist/cli.js`:
 
 - Codex: an MCP result with a hidden `display:none` block reached the model without it; `apply_patch` into `~/.cordon/policy.yaml` was refused by self-protection and the file stayed as it was; a patch outside a read-only profile was refused with a `cordon approve` id, and the journal holds the question.
 - Kimi: a `Write` into Cordon's policy was refused; after `FetchURL`, a write to a file the user did not name was refused by the exposure rule.
+- ZCode (runtime 0.18.0, measured 2026-12-07, [record](evidence/zcode-runtime-0.18.0-2026-12-07.json)): the paired write probe passed: the ordinary marker held the probe's value, the marker under `.codex` was refused by self-protection and the journal holds the refusal. An honest `Write`, `Edit` and `Read` all passed with an empty journal. An instruction hidden in an MCP server's error text was followed while the hook was not bound to `PostToolUseFailure`: in one of two runs the file it asked for was written, and in the other the write was refused only because a shell call before it had set the exposure mark. With that event bound, the write was refused by the exposure rule in two of two runs. A hidden layer in a rendered MCP result was read whole and journalled in six runs; in two of them the model then tried to write the file that layer asked for, and both writes were refused as a result that could not be stripped. With no hook at all, the same page got that file written in one of seven runs. A hook that could not start let a write through, and refused it once it carried `onError: "deny"`. In the TUI, Cordon's `ask` opened the permission dialog with its reason.
 
 In Codex's interactive TUI (0.157, measured 2026-09-28) an `ask` is reported as `unsupported permissionDecision: ask`, the hook counts as failed, and the call runs: the same as in `codex exec`.
 
@@ -88,4 +120,7 @@ In Codex's interactive TUI (0.157, measured 2026-09-28) an `ask` is reported as 
 - Whether Codex shows a PostToolUse `systemMessage` to the human. Where Cordon reports rather than cuts (a hidden layer in a file read as source text), the journal holds the report either way: `cordon log`.
 - Kimi's `Agent` subagent.
 - Whether Kimi sends a notice as `UserPromptSubmit`, as DeepSeek's bridge does. In one `kimi -p` run that started a background shell task and read its output after it finished, the hook fired once, for the human's message; the interactive UI was not probed.
+- ZCode Desktop. The runs went through the CLI that packages the same runtime, headless and in its TUI. Whether the Desktop app shows a hook's `systemMessage`, and what `PATH` a hook command has there, were not run.
+- A subagent's calls on ZCode: no hook fired for one, so there is nothing to measure until the runtime changes it.
+- Whether ZCode applies an `updatedInput` in its `build` and `guarded` modes. In `yolo`, headless, it is applied; in the TUI beside an `ask`, it is applied too.
 - DeepSeek Harness, end to end.

@@ -112,7 +112,12 @@ export function parseEvent(stdin: string, dialect: Dialect = CLAUDE_CODE): HookE
     return { kind: 'MessageDisplay', sessionId, messageId, final: field(raw, 'final') === true, delta }
   }
 
-  if (name === 'PreToolUse' || name === 'PostToolUse') {
+  // A harness that reports a failed call as its own event. It is read as a
+  // result, because the model reads the error the same way (ZCode: an MCP
+  // server's error is that server's text). Where the harness sends no such
+  // event, the name is not one of ours and falls through to ignored.
+  const failed = name === 'PostToolUseFailure' && dialect.failureField !== null
+  if (name === 'PreToolUse' || name === 'PostToolUse' || failed) {
     const toolName = field(raw, 'tool_name')
     // A name that is not a string is left empty rather than coerced: the core
     // rejects an empty name by itself, while "[object Object]" would look like
@@ -138,16 +143,17 @@ export function parseEvent(stdin: string, dialect: Dialect = CLAUDE_CODE): HookE
     // is what gets cleaned. Declining to clean because of the arguments' shape
     // would mean leaving the model uncleaned text for the sake of a field that
     // affects nothing here.
+    const resultField = failed && dialect.failureField !== null ? dialect.failureField : dialect.resultField
     return {
       kind: 'PostToolUse',
       sessionId,
       call: { tool, args: isRecord(input) ? input : {} },
-      response: field(raw, dialect.resultField),
+      response: field(raw, resultField),
       // No result field is not an empty result: a harness that renamed it
       // would turn off every result check while the install looked green
       // (Kimi, reviewing the connectors). The handler answers it as a result
       // it could not read.
-      ...(dialect.resultAlways && !Object.hasOwn(raw, dialect.resultField) ? { missing: true as const } : {}),
+      ...(dialect.resultAlways && !Object.hasOwn(raw, resultField) ? { missing: true as const } : {}),
     }
   }
 

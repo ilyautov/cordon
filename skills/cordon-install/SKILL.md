@@ -8,8 +8,8 @@ description: "Install Cordon, a deterministic layer between untrusted content an
 Cordon stands between untrusted text and what the agent does with it. It ships
 as a Claude Code plugin bound to four harness events: the user's message, a tool
 call, a tool result, the display of the answer. The same file is a Gemini CLI
-extension; as an npm package it serves Codex CLI and Kimi Code, and `cordon mcp`
-puts it in front of an MCP server. The host guides are linked from the README:
+extension; as an npm package it serves Codex CLI, Kimi Code, DeepSeek Harness and ZCode,
+and `cordon mcp` puts it in front of an MCP server. The host guides are linked from the README:
 https://github.com/ilyautov/cordon#installation.
 
 Node 22 or newer, on Linux or macOS. Windows is not tested. No keys, no tokens,

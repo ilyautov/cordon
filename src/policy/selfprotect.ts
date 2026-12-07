@@ -10,8 +10,9 @@ import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
  * can be talked into removing itself is not a defence.
  */
 // Kimi Code keeps its hooks in .kimi-code (.kimi before 2.0), DeepSeek
-// Harness in .dsh: each holds the line that wires Cordon in.
-const HARNESS_CONFIG = ['.claude', '.cursor', '.codex', '.gemini', '.kimi-code', '.kimi', '.dsh', '.config' + sep + 'cordon']
+// Harness in .dsh, ZCode in .zcode/cli (setting.json in the CLI, config.json
+// in the Desktop app): each holds the line that wires Cordon in.
+const HARNESS_CONFIG = ['.claude', '.cursor', '.codex', '.gemini', '.kimi-code', '.kimi', '.dsh', '.zcode' + sep + 'cli', '.config' + sep + 'cordon']
 
 const HARNESS_SEGMENTS: readonly (readonly string[])[] = HARNESS_CONFIG.map((marker) =>
   marker.split(sep).map(fold),

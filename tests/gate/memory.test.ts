@@ -160,6 +160,10 @@ describe('memoryTarget: rule directories and memory tools the harnesses added', 
       .toBe('/srv/p/.cursor/rules/team.mdc')
     expect(memoryTarget({ tool: 'Write', args: { file_path: '/srv/p/.clinerules/a.md' } }, policy()))
       .toBe('/srv/p/.clinerules/a.md')
+    // ZCode (runtime 0.18.0) keeps the memory it reloads into every session
+    // of a project under this directory, file names free.
+    expect(memoryTarget({ tool: 'Write', args: { file_path: '/srv/p/.zcode/cli/memories/projects/p-1a2b/memory/note.md' } }, policy()))
+      .toBe('/srv/p/.zcode/cli/memories/projects/p-1a2b/memory/note.md')
     expect(memoryTarget({ tool: 'Write', args: { file_path: '/srv/p/.github/instructions/x.instructions.md' } }, policy()))
       .toBe('/srv/p/.github/instructions/x.instructions.md')
   })

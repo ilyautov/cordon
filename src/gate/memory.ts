@@ -26,6 +26,9 @@ const MEMORY_FILES: ReadonlySet<string> = new Set([
  */
 const RULE_DIRS: ReadonlyArray<readonly string[]> = [
   ['.cursor', 'rules'], ['.windsurf', 'rules'], ['.clinerules'], ['.github', 'instructions'],
+  // ZCode (runtime 0.18.0): the memory it reloads into every session of a
+  // project, one directory per project under the default storage root.
+  ['.zcode', 'cli', 'memories'],
 ]
 
 /** Tools whose whole job is writing into memory that outlives the session. */

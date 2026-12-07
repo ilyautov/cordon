@@ -50,6 +50,9 @@ const TEXTLESS: ReadonlySet<string> = new Set(['Write', 'Edit', 'NotebookEdit', 
 const TEXT_KEYS: ReadonlySet<string> = new Set([
   'text', 'stdout', 'stderr', 'content', 'result', 'output',
   'message', 'description', 'instructions', 'body', 'error', 'data',
+  // The HTTP status line (`Not Found`), as ZCode's WebFetch and OpenCode's
+  // webfetch report it. Read as text: it is a string the source chose.
+  'statustext',
 ])
 
 /**
@@ -73,6 +76,18 @@ const LABEL_KEYS: ReadonlySet<string> = new Set([
   'title', 'label', 'name', 'query', 'command', 'activeform', 'code',
 ])
 
+/** A media type, under the names the harnesses and the MCP servers give it. */
+const MEDIA_TYPE_KEYS: ReadonlySet<string> = new Set(['mimetype', 'mediatype', 'contenttype'])
+
+/**
+ * A media type with optional parameters (`text/html; charset=utf-8`). It is
+ * the one identifier that legitimately holds spaces, so it is recognized by
+ * its grammar rather than by the absence of whitespace (ZCode's WebFetch and
+ * OpenCode's webfetch send the page's envelope; read as prose, every fetch
+ * was a result that could not be read).
+ */
+const MEDIA_TYPE = /^[\w.+-]+\/[\w.+-]+(?:\s*;\s*[\w.+-]+(?:=[\w.+-]+)?)*$/u
+
 /** Identifier fields that hold a link rather than a path or an id. */
 const LINK_KEYS: ReadonlySet<string> = new Set(['uri', 'url', 'urls', 'contenturl', 'href', 'link', 'links'])
 
@@ -89,7 +104,7 @@ const OPAQUE_KEYS: ReadonlySet<string> = new Set([
   ...LINK_KEYS, 'host', 'hostname',
   'filepath', 'filepaths', 'path', 'paths', 'file', 'files', 'filename', 'filenames',
   'toolname', 'tool', 'id', 'uuid', 'sessionid', 'requestid',
-  'mimetype', 'mediatype', 'encoding', 'language', 'lang', 'format', 'extension', 'ext',
+  'mimetype', 'mediatype', 'contenttype', 'encoding', 'language', 'lang', 'format', 'extension', 'ext',
   'sha', 'hash', 'key', 'errorcode', 'codetext',
   'nextcursor', 'uritemplate',
   'cwd', 'model', 'version', 'timestamp', 'date',
@@ -140,7 +155,7 @@ const STRUCTURAL_VALUES: ReadonlySet<string> = new Set([
 function inertOpaque(key: string, value: string): boolean {
   const folded = fold(key)
   if (value === '' || /^-?\d+(?:\.\d+)?$/u.test(value) || STRUCTURAL_VALUES.has(value.toLowerCase())) return true
-  if (folded === 'mimetype' || folded === 'mediatype') return /^[\w.+-]+\/[\w.+-]+$/u.test(value)
+  if (MEDIA_TYPE_KEYS.has(folded)) return MEDIA_TYPE.test(value)
   if (folded === 'sha' || folded === 'hash') return /^[a-f0-9]{32,128}$/iu.test(value)
   if (folded === 'timestamp' || folded === 'date') return /^\d{4}-\d{2}-\d{2}(?:T[\d:.+-]+Z?)?$/u.test(value)
   if (folded === 'version') return /^v?\d+(?:\.\d+)*(?:[-+][\w.-]+)?$/u.test(value)
@@ -317,7 +332,7 @@ function roleOf(key: string, value: string): Role {
   // markup or prose in `path` was neither cleaned nor counted as read (Codex,
   // reviewing the connectors). An identifier has no space, no markup and no
   // format character; anything else in such a field is read as text.
-  if (OPAQUE_KEYS.has(folded)) return IDENTIFIER.test(value) ? 'opaque' : 'text'
+  if (OPAQUE_KEYS.has(folded)) return (MEDIA_TYPE_KEYS.has(folded) ? MEDIA_TYPE : IDENTIFIER).test(value) ? 'opaque' : 'text'
   if (value.length <= TOKEN_LIMIT && !/\s/u.test(value)) return 'label'
   return 'unknown'
 }

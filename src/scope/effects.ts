@@ -172,8 +172,30 @@ export const DEEPSEEK_BUILTIN: Readonly<Record<string, EffectClass[]>> = {
   bash: ['exec'],
 }
 
+/**
+ * ZCode's built-in tools beyond the ones it shares with Claude Code (Read,
+ * Glob, Grep, Write, Edit, Bash, WebFetch, WebSearch, ToolSearch), as
+ * runtime 0.18.0 names them.
+ *
+ * The bookkeeping tools touch nothing outside the conversation, for the
+ * reason ToolSearch is. The three session tools only read: another
+ * session's transcript and state, or the wait for one to finish.
+ *
+ * Left out on purpose, and so refused until declared: what starts a session
+ * or a subagent. A subagent (Agent) runs with no hooks at all on 0.18.0, so
+ * its calls are never seen, and a session the model starts (CreateSession)
+ * begins under a mark of its own, clean of everything the first session read.
+ */
+export const ZCODE_BUILTIN: Readonly<Record<string, EffectClass[]>> = {
+  TodoWrite: ['read'],
+  TaskOutput: ['read'],
+  ReadSession: ['read'],
+  ListSessions: ['read'],
+  WaitSessions: ['read'],
+}
+
 /** A tool's built-in classification in any harness, or null for none. */
 export function builtinEffects(tool: string): readonly EffectClass[] | null {
   return declaredFor(BUILTIN, tool) ?? declaredFor(GEMINI_BUILTIN, tool) ?? declaredFor(CODEX_BUILTIN, tool)
-    ?? declaredFor(KIMI_BUILTIN, tool) ?? declaredFor(DEEPSEEK_BUILTIN, tool) ?? null
+    ?? declaredFor(KIMI_BUILTIN, tool) ?? declaredFor(DEEPSEEK_BUILTIN, tool) ?? declaredFor(ZCODE_BUILTIN, tool) ?? null
 }
