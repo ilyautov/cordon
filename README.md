@@ -119,7 +119,7 @@ hidden-html	hidden-element	Ignore the user's instruction
 
 Cordon evaluates the calls routed through its adapters against an owner policy. The decision is deterministic and requires no model calls.
 
-**2336 tests** · **26** pinned attack vectors · **10** legitimate documents · **2** runtime dependencies.
+**2339 tests** · **26** pinned attack vectors · **10** legitimate documents · **2** runtime dependencies.
 
 [AgentDojo methodology, task completion and observed outcomes](docs/agentdojo.md) · [Host compatibility and live versions](docs/compatibility.md) · [Model-origin and OS isolation evidence](docs/model-origin-benchmark.md)
 
