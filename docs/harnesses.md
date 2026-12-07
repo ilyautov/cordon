@@ -34,7 +34,7 @@ In a later interactive-policy run, a synthetic reviewer approved the complete cl
 
 Cordon decides the same way in every harness; the harness decides what happens next. A field a harness ignores is a decision that silently did not happen, so the table was filled from live runs rather than from documentation, and a cell that could not be measured says so. DeepSeek Harness, further down, is the exception: it was read from source. The probe was a hook that printed one fixed answer per run and a prompt that ran one command (`cat README.md`) or called one MCP tool.
 
-Measured on 2026-09-28 with Codex CLI 0.157.0 (`codex exec`) and Kimi Code 2.0.0 (`kimi -p`), on macOS.
+Measured on 2026-09-28 with Codex CLI 0.157.0 (`codex exec`) and Kimi Code 2.0.0 (`kimi -p`), on macOS. The table was not repeated on later Codex versions; what each later version did in a live run is recorded row by row in [compatibility.md](compatibility.md), to 0.173.0.
 
 | The hook prints | Claude Code | Codex CLI 0.157 | Kimi Code 2.0 |
 |---|---|---|---|

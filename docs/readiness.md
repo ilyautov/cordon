@@ -1,6 +1,6 @@
 # Readiness
 
-This page tracks what Cordon took from the tools it is compared with in [comparison.md](comparison.md), what it chose not to take, and what is still open. Every "done" row names the test or live run that checks it, so a claim here can be verified by reading the code. The comparison table was last reviewed at 0.7.0, on 26 September 2026; the model-origin and isolated ticket boundaries below were checked at 0.12.1 through 9 October 2026.
+This page tracks what Cordon took from the tools it is compared with in [comparison.md](comparison.md), what it chose not to take, and what is still open. Every "done" row names the test or live run that checks it, so a claim here can be verified by reading the code. The comparison table was last reviewed on 7 December 2026, against 0.16.0 and the changes then in `main`: every test file it names is in the repository. The model-origin and isolated ticket boundaries below were checked at 0.12.1 through 9 October 2026.
 
 ## Taken from the field
 
@@ -35,6 +35,7 @@ This page tracks what Cordon took from the tools it is compared with in [compari
 | An approval where no one can be asked | APPA-style hash-bound approvals | on the MCP gateway and LangChain, interactive mode's question names `cordon approve <id>`, bound to the exact call, used once, void after an hour; the owner CLI escapes invisible and direction-changing controls, and `--show` reveals full long arguments without approving | `tests/session/approvals.test.ts`, `tests/cordon-approvals.test.ts`, `tests/cli.test.ts` |
 | An attended MCP call held for owner review | the gateway's transport-level wait | an opt-in bounded wait returns a retry instruction after `cordon approve`; the fresh call rechecks the core decision. Timeout, cancellation and disconnect retire the held request | `tests/adapters/mcp/gateway.test.ts`, [live held-call run](model-origin-benchmark.md#held-mcp-call-for-owner-review) |
 | The model told when a call was changed under it | FIDES-style labels on results | quarantine rewrites carry `additionalContext` to the model | `tests/adapters/claude-code/protocol.test.ts`, [live-run.md](live-run.md) |
+| A remote MCP server behind the gateway, with no local process | the [Streamable HTTP transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) | `cordon mcp --url URL` reaches an endpoint without credentials. Its tools go through the same pin review and call policy, each endpoint with its own pins. JSON and SSE replies are accepted, no redirect is followed, and an interrupted call stops without a replay | `tests/adapters/mcp/http.test.ts`, [live run on Codex CLI 0.172.0](evidence/mcp-streamable-http-2026-11-26.json) |
 
 ## Considered and not taken
 
