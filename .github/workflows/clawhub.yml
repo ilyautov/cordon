@@ -1,27 +1,29 @@
 name: Publish to ClawHub
 
-# Реестр скиллов OpenClaw: https://clawhub.ai
+# The OpenClaw skill registry: https://clawhub.ai
 #
-# Запускается только руками, сам по коммитам не срабатывает.
-# Разовая настройка, до первого реального выпуска:
+# Runs by hand only; nothing triggers it on a commit.
+# One-time setup, before the first real release:
 #   1. clawhub.ai -> Sign in with GitHub
-#   2. создать токен в веб-интерфейсе
-#   3. положить его в Settings -> Secrets and variables -> Actions
-#      под именем CLAWHUB_TOKEN
-# Без токена режим «preview» отработает, «publish» упадёт на авторизации.
+#   2. create a token in the web interface
+#   3. put it in Settings -> Secrets and variables -> Actions
+#      under the name CLAWHUB_TOKEN
+# Without the token the "preview" mode works, and "publish" fails at
+# authentication.
 
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: preview показывает план, publish выкладывает в реестр
+        description: preview shows the plan, publish uploads to the registry
         type: choice
         options: [preview, publish]
         default: preview
       owner:
         description: >-
-          Хендл публикатора на clawhub.ai. Нужен, когда слаг заняли другие:
-          у нас так вышло с content-strategy и contract-review.
+          The publisher's handle on clawhub.ai. Needed when somebody else
+          holds the slug: it happened to us with content-strategy and
+          contract-review.
         type: string
         default: ""
 

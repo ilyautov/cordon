@@ -26,6 +26,14 @@ The local PR review and guarded merge are called experimental in both READMEs an
 
 The two privacy pages carry one table of what Cordon keeps and for how long, and a test holds them to each other and to the source. They disagreed, and neither was complete. `PRIVACY_POLICY.md` said the journal is never rotated, after a 50 MB cap had been added, and that the policy is never written, after `cordon init` and `cordon policy apply` came to write it. No page listed every directory: `approvals/` and `memory/` were missing from one, `mcp-pins/` from the install guide, and `budgets/` from all three. An approval request was described without the arguments of the call it holds. The [install guide](docs/install.md#what-cordon-keeps-on-disk) now points at the table instead of keeping a copy. See [the privacy policy](PRIVACY_POLICY.md).
 
+The "Where to go next" list of the quickstart gains the [Codex guide](docs/install-codex.md), the [MCP guide](docs/install-mcp.md) and the two features new in this release: the Streamable HTTP endpoint and refusing a call that carries a credential.
+
+The ClawHub workflow is in English like the rest of the repository: its comments, and the descriptions of its two inputs, which a reader sees in the "Run workflow" form.
+
+Both READMEs name the platforms: Linux and macOS are tested on Node 22 and 24, and Windows is not tested. Neither said, and the `portability` matrix has no Windows job.
+
+The install skill, the one the ClawHub workflow publishes, matches the README again. It quoted attack success falling from 79% to 7% where the README and the report say from 56% to 10%. It said the MCP gateway and the LangChain middleware had not been run live, though [live runs of both](docs/live-run.md) had been recorded in September. It described four of the nine things Cordon keeps on disk. The skill now points at the pages that are kept current, the harness table, the compatibility matrix, the list of what Cordon is not and the [table of what it keeps](PRIVACY_POLICY.md#what-is-written-to-disk), and keeps its caution that no live run of Gemini CLI is recorded.
+
 ## [0.16.0] - 2026-12-07
 
 ### Added

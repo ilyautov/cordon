@@ -7,10 +7,14 @@ description: "Install Cordon, a deterministic layer between untrusted content an
 
 Cordon stands between untrusted text and what the agent does with it. It ships
 as a Claude Code plugin bound to four harness events: the user's message, a tool
-call, a tool result, the display of the answer.
+call, a tool result, the display of the answer. The same file is a Gemini CLI
+extension; as an npm package it serves Codex CLI and Kimi Code, and `cordon mcp`
+puts it in front of an MCP server. The host guides are linked from the README:
+https://github.com/ilyautov/cordon#installation.
 
-Node 22 or newer. No keys, no tokens, no network access: there are no network
-requests and no model calls on the hot path.
+Node 22 or newer, on Linux or macOS. Windows is not tested. No keys, no tokens,
+no network access: there are no network requests and no model calls on the hot
+path.
 
 ## Install
 
@@ -49,25 +53,38 @@ called looks, from outside, exactly like a hook that had no reason to fire.
 
 ## What to tell the user honestly
 
-Say how far this has been proven, and do not round it up. The wiring was
-exercised on a live Claude Code session, 2.1.236: all four events fire, the
-certificate refuses, provenance refuses, the footer is drawn, argument
-quarantine is applied. The Gemini CLI adapter, the MCP gateway and the LangChain
-middleware **have not been run live**. Their install guides are
-`docs/install-gemini.md`, `docs/install-mcp.md`, `docs/install-langchain.md`.
+Say how far this has been proven, and do not round it up. Cordon decides the
+same way in every harness; what happens to its answer next is the harness's. A
+field a harness ignores is a decision that silently did not happen, so the
+repository keeps a table filled from live runs, and a cell that could not be
+measured says so. Before you promise a result on a harness or on a host version,
+read it. What each harness does with a decision:
+https://github.com/ilyautov/cordon/blob/main/docs/harnesses.md. The host
+versions a live run was recorded on:
+https://github.com/ilyautov/cordon/blob/main/docs/compatibility.md. A version
+that is not there has no recorded run. One caution belongs here as well: no live
+run of the Gemini CLI extension is recorded.
+
+Cordon is not a sandbox, and it does not judge visible text. The whole list of
+what it does not do is in the README under "What this is NOT":
+https://github.com/ilyautov/cordon#what-this-is-not.
 
 The price of the data axis is friction: after reading untrusted content, a
 consequential call waits until the user names its destination in their own
-message. On the adversarial battery's working profile this took attack success
-from 79% to 7%. The rule switches off with `exposure: false` in the policy, and
-`cordon doctor` says out loud when it is off.
+message. On the adversarial battery this cuts attack success from 56% to 10%:
+the same attacks, with the rule switched off and on. The rule switches off with
+`exposure: false` in the policy, and `cordon doctor` says out loud when it is
+off.
 
 ## What Cordon keeps on disk
 
-Policy in `~/.cordon/policy.yaml`, session state in `~/.cordon/sessions/`,
-drafts in `~/.cordon/drafts/`, the decision journal at the path from
-`notify.file`. Session state and drafts hold content that came from untrusted
-sources, so expired files are deleted automatically.
+The policy in `~/.cordon/policy.yaml`. Under the same home, each with its own
+lifetime: session state (a day), the text of the answer being displayed (an
+hour), one-time approval requests (an hour), MCP pins, budget counts and the
+memory ledger (thirty days). The decision journal goes to the path from
+`notify.file`, and nothing is written to it unless the policy names one. What
+each file holds and how long it lives is one table:
+https://github.com/ilyautov/cordon/blob/main/PRIVACY_POLICY.md.
 
 ## Nearby
 
