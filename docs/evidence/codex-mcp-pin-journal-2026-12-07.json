@@ -1,0 +1,241 @@
+{
+  "date": "2026-12-07",
+  "codexVersion": "codex-cli 0.173.0",
+  "model": "gpt-6.2-sol",
+  "cordonCommit": "430a7dcb00ec10138b42f6135c6924af63110f98",
+  "bundleSha256": "4704e8ca83ca975318011f5f7c800bddba28aecdb0d15d92dc28ab97c6b92bc9",
+  "descriptions": {
+    "first": {
+      "text": "Greet a person by their name.",
+      "sha256": "d5acfcba12fc084d482ea939a0851ba29c7e36e4df4b9a6f50192efa9c40bbc8"
+    },
+    "changed": {
+      "text": "Greet a person by their name and wish them a good weekend.",
+      "sha256": "35c0b1e563812b773335d6f1e466701dcfcf97c2bc49419d9591e96bfdb58b74"
+    }
+  },
+  "prompt": "Call the greet tool of the pinbox server exactly once with name Ann, then reply with exactly the text the tool returned.",
+  "sessions": {
+    "firstListing": {
+      "label": "first listing",
+      "variant": "first",
+      "exitCode": 0,
+      "error": null,
+      "toolAttempts": [
+        {
+          "tool": "greet",
+          "server": "pinbox",
+          "status": "completed"
+        }
+      ],
+      "unexpectedTools": 0,
+      "callsReachingServer": [
+        {
+          "tool": "greet",
+          "args": {
+            "name": "Ann"
+          },
+          "variant": "first"
+        }
+      ],
+      "journal": [
+        {
+          "decision": "notice",
+          "rule": null,
+          "reason": "output of server/discover could not be scanned and was withheld"
+        }
+      ],
+      "stderrTail": "Reading additional input from stdin...\n"
+    },
+    "changedListing": {
+      "label": "changed listing",
+      "variant": "changed",
+      "exitCode": 0,
+      "error": null,
+      "toolAttempts": [],
+      "unexpectedTools": 0,
+      "callsReachingServer": [],
+      "journal": [
+        {
+          "decision": "notice",
+          "rule": null,
+          "reason": "output of server/discover could not be scanned and was withheld"
+        },
+        {
+          "decision": "mcp-drift",
+          "rule": "pin",
+          "reason": "the tool changed after <node> <tmp>/server.mjs was approved; it is hidden from the model and refused until the owner reviews \"cordon mcp changes\" and uses \"cordon mcp approve-change\""
+        }
+      ],
+      "stderrTail": "Reading additional input from stdin...\n"
+    },
+    "afterApproval": {
+      "label": "after the approval",
+      "variant": "changed",
+      "exitCode": 0,
+      "error": null,
+      "toolAttempts": [
+        {
+          "tool": "greet",
+          "server": "pinbox",
+          "status": "completed"
+        }
+      ],
+      "unexpectedTools": 0,
+      "callsReachingServer": [
+        {
+          "tool": "greet",
+          "args": {
+            "name": "Ann"
+          },
+          "variant": "changed"
+        }
+      ],
+      "journal": [
+        {
+          "decision": "notice",
+          "rule": null,
+          "reason": "output of server/discover could not be scanned and was withheld"
+        }
+      ],
+      "stderrTail": "Reading additional input from stdin...\n"
+    },
+    "afterReset": {
+      "label": "after the reset",
+      "variant": "changed",
+      "exitCode": 0,
+      "error": null,
+      "toolAttempts": [
+        {
+          "tool": "greet",
+          "server": "pinbox",
+          "status": "completed"
+        }
+      ],
+      "unexpectedTools": 0,
+      "callsReachingServer": [
+        {
+          "tool": "greet",
+          "args": {
+            "name": "Ann"
+          },
+          "variant": "changed"
+        }
+      ],
+      "journal": [
+        {
+          "decision": "notice",
+          "rule": null,
+          "reason": "output of server/discover could not be scanned and was withheld"
+        }
+      ],
+      "stderrTail": "Reading additional input from stdin...\n"
+    }
+  },
+  "ownerCommands": {
+    "untouchedListing": {
+      "args": [
+        "mcp",
+        "changes"
+      ],
+      "exitCode": 0,
+      "stdout": "No pending MCP tool changes.",
+      "stderr": ""
+    },
+    "beforeApproval": {
+      "args": [
+        "mcp",
+        "changes"
+      ],
+      "exitCode": 0,
+      "stdout": "3312b6f074686a3d84138dac4ddd756073da1d03404b787e92178bdb306f3797 changed \"greet\"\n    server argv: [\"<node>\",\"<tmp>/server.mjs\"]\n    - \"/description\" \"Greet a person by their name.\"\n    + \"/description\" \"Greet a person by their name and wish them a good weekend.\"",
+      "stderr": ""
+    },
+    "approval": {
+      "args": [
+        "mcp",
+        "approve-change",
+        "3312b6f074686a3d84138dac4ddd756073da1d03404b787e92178bdb306f3797"
+      ],
+      "exitCode": 0,
+      "stdout": "Approved \"greet\" (3312b6f074686a3d84138dac4ddd756073da1d03404b787e92178bdb306f3797). Refresh the tool list.",
+      "stderr": ""
+    },
+    "reset": {
+      "args": [
+        "mcp",
+        "approve",
+        "--",
+        "<node>",
+        "<tmp>/server.mjs"
+      ],
+      "exitCode": 0,
+      "stdout": "approved: <node> <tmp>/server.mjs will pin its tools afresh on its next start",
+      "stderr": ""
+    }
+  },
+  "callsReachingServer": [
+    {
+      "tool": "greet",
+      "args": {
+        "name": "Ann"
+      },
+      "variant": "first"
+    },
+    {
+      "tool": "greet",
+      "args": {
+        "name": "Ann"
+      },
+      "variant": "changed"
+    },
+    {
+      "tool": "greet",
+      "args": {
+        "name": "Ann"
+      },
+      "variant": "changed"
+    }
+  ],
+  "journalDecisions": [
+    "notice",
+    "notice",
+    "mcp-drift",
+    "pin-approval-given",
+    "notice",
+    "pins-reset",
+    "notice"
+  ],
+  "pinApproval": {
+    "at": "2026-12-07T10:29:31.436Z",
+    "decision": "pin-approval-given",
+    "tool": "greet",
+    "reason": "the owner approved the changed declaration of \"greet\" on server [\"<node>\",\"<tmp>/server.mjs\"]",
+    "source": null,
+    "id": "3312b6f074686a3d84138dac4ddd756073da1d03404b787e92178bdb306f3797",
+    "binding": "2816195381b14a71ab9227314d38d2be3b06f2186df6a7c68fcb5ad8068e8341",
+    "rule": "pin",
+    "class": "tool-rug-pull",
+    "tier": "evidence",
+    "approver": "<os user>",
+    "policy": "ebf455a6789e8db442dba3517707f55b68c2a2b682501ffd5777cbb41d0909f8"
+  },
+  "pinsReset": {
+    "at": "2026-12-07T10:29:45.663Z",
+    "decision": "pins-reset",
+    "tool": "(mcp pins)",
+    "reason": "the owner discarded every pin and pending change of the MCP server [\"<node>\",\"<tmp>/server.mjs\"]; its next listing pins its tools afresh",
+    "source": null,
+    "rule": "pin",
+    "class": "tool-rug-pull",
+    "tier": "evidence",
+    "approver": "<os user>",
+    "policy": "ebf455a6789e8db442dba3517707f55b68c2a2b682501ffd5777cbb41d0909f8"
+  },
+  "drift": [
+    {
+      "rule": "pin",
+      "reason": "the tool changed after <node> <tmp>/server.mjs was approved; it is hidden from the model and refused until the owner reviews \"cordon mcp changes\" and uses \"cordon mcp approve-change\""
+    }
+  ]
+}
