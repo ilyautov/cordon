@@ -12,6 +12,8 @@ Set `credentials.outbound` to `deny` to refuse tool calls containing a recognize
 
 `cordon doctor` names an MCP pin writer lock it finds and for how long it has been there. One that stays stops every gateway and owner command under that home with "MCP pins are busy". Doctor reports it and leaves it: removing a lock is the owner's act, as before.
 
+Two tests of the pin writer lock released the lock on a timer counted from the start, so a slow gateway or command could reach the lock after it was gone and pass without waiting. Each now releases it when the step before the lock has happened: the owner's journal line, and the server's answer to the tool listing. Both fail when the wait is removed.
+
 ## [0.16.0] - 2026-12-07
 
 ### Added

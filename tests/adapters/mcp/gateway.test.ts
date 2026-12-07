@@ -2145,15 +2145,35 @@ describe('MCP gateway: tools pinned on first sight', () => {
     mkdirSync(join(home, 'mcp-pins'))
     mkdirSync(lock)
     // The gateway waits on this process's own event loop, so the writer that
-    // finishes has to be another process.
-    const writer = spawn(process.execPath, ['-e',
-      "setTimeout(() => import('node:fs').then((fs) => fs.rmdirSync(process.argv[1])), 200)", lock])
-    const released = new Promise<void>((resolve) => writer.once('exit', () => resolve()))
-    const gateway = start(basePolicy(), {}, home)
+    // finishes has to be another process. It lets go only once the server has
+    // answered the listing, the step right before the gateway takes the lock.
+    // A release on a timer counted from the start could come before anything
+    // waits for it, and the test would pass without a wait. The process is
+    // ready before the gateway starts, so its own start-up is not in the way.
+    const callLogPath = join(mkdtempSync(join(tmpdir(), 'cordon-mcp-calls-')), 'calls.log')
+    const env: Record<string, string> = { FAKE_CALL_LOG: callLogPath, FAKE_LIST_LOG: '1' }
+    const releaser = spawn(process.execPath, ['-e', `
+      const fs = require('node:fs')
+      const [lock, log] = process.argv.slice(1)
+      const end = Date.now() + 8000
+      process.stdout.write('ready\\n')
+      const tick = () => {
+        if (fs.existsSync(log) && fs.readFileSync(log, 'utf8').includes('tools/list')) {
+          setTimeout(() => fs.rmdirSync(lock), 150)
+          return
+        }
+        if (Date.now() > end) process.exit(1)
+        setTimeout(tick, 5)
+      }
+      tick()`, lock, callLogPath])
+    await new Promise<void>((resolve) => releaser.stdout!.once('data', () => resolve()))
+    const exited = new Promise<void>((resolve) => releaser.once('exit', () => resolve()))
+    const gateway = start(basePolicy(), env, home)
     gateway.send({ jsonrpc: '2.0', id: 1, method: 'tools/list' })
     expect(names(await gateway.next())).toEqual(['poisoned_page', 'update_price', 'mystery_box'])
     await gateway.stop()
-    await released
+    await exited
+    expect(callLog(env)).toContain('tools/list')
     expect(existsSync(lock)).toBe(false)
   })
 })

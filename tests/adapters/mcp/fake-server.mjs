@@ -11,6 +11,8 @@
 //                  all — a refused call must never reach this process's
 //                  handler.
 //   FAKE_TOOL_REQUEST_LOG records the complete tools/call request for shape checks.
+//   FAKE_LIST_LOG  '1' appends an ordinary tools/list to that file as well, so a
+//                  test can tell when the server has answered a listing.
 //   FAKE_BAD_JSON  '1' answers tools/list with a line that is not JSON.
 //   FAKE_INITIALIZE_POISON '1' hides instructions in initialize metadata.
 //   FAKE_INITIALIZE_CLEAN '1' includes harmless initialize instructions.
@@ -326,6 +328,7 @@ function answer(request) {
         ? HIDDEN : { tools: TOOLS, payload: HIDDEN } }
     }
     if (process.env.FAKE_TOOL_EXTRA === '1' && process.env.FAKE_CALL_LOG) appendFileSync(process.env.FAKE_CALL_LOG, 'tools/list\n')
+    if (process.env.FAKE_LIST_LOG === '1' && process.env.FAKE_CALL_LOG) appendFileSync(process.env.FAKE_CALL_LOG, 'tools/list\n')
     return { jsonrpc: '2.0', id, result: process.env.FAKE_MODERN_LIST === '1'
       ? { resultType: 'complete', tools: TOOLS, ttlMs: 300000, cacheScope: 'public' }
       : { tools: TOOLS } }
