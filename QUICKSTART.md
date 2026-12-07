@@ -109,6 +109,9 @@ If you deleted the clone after step 1, run doctor from the copy the harness inst
 ## Where to go next
 
 * [docs/install.md](docs/install.md), [docs/install-gemini.md](docs/install-gemini.md): every field, both harnesses, uninstalling.
+* [docs/install-codex.md](docs/install-codex.md): the same for Codex CLI, which loads Cordon's hooks from a hooks file of its own.
+* [docs/install-mcp.md](docs/install-mcp.md): the gateway in front of any MCP server, a [Streamable HTTP endpoint](docs/install-mcp.md#remote-streamable-http-endpoints) included, and the review of a tool that changed after it was pinned.
+* [docs/install.md, "A credential leaving the machine"](docs/install.md#a-credential-leaving-the-machine): `credentials.outbound: deny` refuses a call that carries a recognized credential, a key the user pasted included.
 * [docs/scenarios.md](docs/scenarios.md): worked-through scenarios, including the ones where Cordon is the wrong tool.
 * [README, "What this is NOT"](README.md#what-this-is-not): read this before you trust it with anything that matters.
 * [PRIVACY_POLICY.md](PRIVACY_POLICY.md): what ends up on your disk, and for how long.

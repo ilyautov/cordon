@@ -26,6 +26,8 @@ The local PR review and guarded merge are called experimental in both READMEs an
 
 The two privacy pages carry one table of what Cordon keeps and for how long, and a test holds them to each other and to the source. They disagreed, and neither was complete. `PRIVACY_POLICY.md` said the journal is never rotated, after a 50 MB cap had been added, and that the policy is never written, after `cordon init` and `cordon policy apply` came to write it. No page listed every directory: `approvals/` and `memory/` were missing from one, `mcp-pins/` from the install guide, and `budgets/` from all three. An approval request was described without the arguments of the call it holds. The [install guide](docs/install.md#what-cordon-keeps-on-disk) now points at the table instead of keeping a copy. See [the privacy policy](PRIVACY_POLICY.md).
 
+The "Where to go next" list of the quickstart gains the [Codex guide](docs/install-codex.md), the [MCP guide](docs/install-mcp.md) and the two features new in this release: the Streamable HTTP endpoint and refusing a call that carries a credential.
+
 ## [0.16.0] - 2026-12-07
 
 ### Added
