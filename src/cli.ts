@@ -11,6 +11,8 @@ import { runHook as runCodexHook } from './adapters/codex/main.js'
 import { runHook as runKimiHook } from './adapters/kimi/main.js'
 import { runHook as runDeepseekHook } from './adapters/deepseek/main.js'
 import { runHook as runZcodeHook } from './adapters/zcode/main.js'
+import { runHook as runOpencodeHook } from './adapters/opencode/main.js'
+import { BUNDLE as OPENCODE_BUNDLE, pluginBundle, pluginPath, pluginSource, writePlugin } from './adapters/opencode/install.js'
 import { httpEndpoint, httpIdentity } from './adapters/mcp/http.js'
 import { runGateway } from './adapters/mcp/gateway.js'
 import { connectSocketGateway, serveSocketGateway } from './adapters/mcp/socket.js'
@@ -32,11 +34,12 @@ import { APPROVAL_TTL_MS, ApprovalStore, MAX_SHOWN_ARGS, type ShownRequest } fro
 import { PinStore, type PinChange } from './session/pins.js'
 import { renderPinChange } from './output/pin-change.js'
 import { MemoryLedger } from './session/memory.js'
-import { CLAUDE_CODE, CODEX, ZCODE, policyForDialect } from './adapters/claude-code/dialect.js'
+import { CLAUDE_CODE, CODEX, OPENCODE, ZCODE, policyForDialect } from './adapters/claude-code/dialect.js'
+import { VERSION } from './index.js'
 import { pairedProbe, recordedRefusal } from './diagnostics/probe.js'
 
 const USAGE =
-  'usage: cordon scan <file|-> [--json] | cordon hook [--harness claude-code|gemini|codex|kimi|deepseek|zcode] | cordon mcp [--wait-for-approval-ms N] -- <server command...> | cordon mcp [--wait-for-approval-ms N] --url URL | cordon mcp serve --socket PATH [--wait-for-approval-ms N] -- <server command...> | cordon mcp connect --socket PATH --owner-uid UID | cordon mcp changes [--show <id>] | cordon mcp approve-change <id> [--read] | cordon mcp approve -- <server command...> | cordon mcp approve --url URL | cordon doctor [--json] | cordon probe codex [--check ID] | cordon probe codex|claude-code|zcode --pair [--check ID [--host-version VERSION]] | cordon init [--profile locked|research|documents|coding|service] [--force] | cordon log [--last N] [--json] | cordon approve [id [--show|--read] [--as name]] | cordon policy check|explain [file] | cordon policy apply <file> [--accept-warnings] [--as name] | cordon audit [dir] [--json|--sarif] [--fail-on high|medium|low]'
+  'usage: cordon scan <file|-> [--json] | cordon hook [--harness claude-code|gemini|codex|kimi|deepseek|zcode|opencode] | cordon mcp [--wait-for-approval-ms N] -- <server command...> | cordon mcp [--wait-for-approval-ms N] --url URL | cordon mcp serve --socket PATH [--wait-for-approval-ms N] -- <server command...> | cordon mcp connect --socket PATH --owner-uid UID | cordon mcp changes [--show <id>] | cordon mcp approve-change <id> [--read] | cordon mcp approve -- <server command...> | cordon mcp approve --url URL | cordon doctor [--json] | cordon probe codex [--check ID] | cordon probe opencode|codex|claude-code|zcode --pair [--check ID [--host-version VERSION]] | cordon plugin opencode [--global] | cordon init [--profile locked|research|documents|coding|service] [--force] | cordon log [--last N] [--json] | cordon approve [id [--show|--read] [--as name]] | cordon policy check|explain [file] | cordon policy apply <file> [--accept-warnings] [--as name] | cordon audit [dir] [--json|--sarif] [--fail-on high|medium|low]'
 
 /**
  * Event parsing depends on the harness, so the harness is named explicitly.
@@ -53,6 +56,7 @@ const HARNESSES: ReadonlyMap<string, (stdin: string) => string> = new Map([
   ['kimi', runKimiHook],
   ['deepseek', runDeepseekHook],
   ['zcode', runZcodeHook],
+  ['opencode', runOpencodeHook],
 ])
 
 function readInput(path: string | undefined): string {
@@ -76,6 +80,8 @@ export function main(argv: string[]): number | Promise<number> {
   if (command === 'doctor') return printDoctor(cordonHome(), rest.includes('--json'))
 
   if (command === 'probe') return probe(rest)
+
+  if (command === 'plugin') return plugin(rest)
 
   if (command === 'audit') return runAudit(rest)
 
@@ -138,7 +144,7 @@ export function main(argv: string[]): number | Promise<number> {
  * would read as a promise.
  */
 export interface HarnessReport {
-  name: 'claude-code' | 'gemini-cli' | 'codex' | 'kimi' | 'deepseek' | 'zcode'
+  name: 'claude-code' | 'gemini-cli' | 'codex' | 'kimi' | 'deepseek' | 'zcode' | 'opencode'
   limits: string[]
 }
 
@@ -203,6 +209,19 @@ const HARNESS_LIMITS: readonly HarnessReport[] = [
       'a hook that crashes or hangs lets the call through unless it is registered with onError: deny; an output the runtime cannot validate passes even then',
       'a failed call arrives as its own event, PostToolUseFailure: bind the hook to it too, or an MCP server\'s error text reaches the model unread',
       'one invalid value in the settings file turns off every hook in the file, and nothing says so',
+    ],
+  },
+  // Measured live on OpenCode 2.2.7 (docs/harnesses.md).
+  {
+    name: 'opencode',
+    limits: [
+      'no question is put to anyone: OpenCode shows a plugin\'s question as its own permission dialog, without the reason, and approves it at once under --auto; a call Cordon would ask about is refused with cordon approve <id>',
+      'a cut is applied to the call that runs, and the model is told through a message in the session; in an interactive policy the changed call is put to you as OpenCode\'s permission question instead, which shows no reason',
+      'a result Cordon cleans reaches the model as a tool error carrying the cleaned text, and one Cordon cannot read is withheld',
+      'a report to you (a hidden layer in a file read as source text) is in the journal only: cordon log',
+      'an MCP tool is declared under the name OpenCode calls it by, server and tool joined with one underscore (probe_greet), so two servers and tools can share a name in the policy',
+      'a subagent\'s session and code mode (execute, opencode_*) are left unclassified and refused until declared in the policy; a subagent\'s calls do reach Cordon on this harness',
+      'a plugin OpenCode cannot load is skipped in silence: run the paired probe (cordon probe opencode --pair) after every change to the plugin file or the package',
     ],
   },
 ]
@@ -668,13 +687,59 @@ function printDoctorText(home: string, report: DoctorReport): void {
   process.stdout.write(
     'note: doctor checks the mechanism, not the wiring. ' +
       'Review and trust the hook entries in /hooks for Claude Code and Codex CLI, ' +
-      'or in the /hooks panel for Gemini CLI; then confirm a harmless refusal in the journal\n',
+      'or in the /hooks panel for Gemini CLI, and that the plugin file is where cordon plugin opencode wrote it for OpenCode; ' +
+      'then confirm a harmless refusal in the journal\n',
   )
   if (report.warnings.length === 0) {
     process.stdout.write('no warnings\n')
   } else {
     for (const warning of report.warnings) process.stdout.write(`warning: ${warning}\n`)
   }
+}
+
+/**
+ * `cordon plugin opencode`: writes the file OpenCode loads to reach Cordon.
+ *
+ * OpenCode has no hooks a settings file can name: a plugin is the only way
+ * in, and it has to start Cordon itself. The command names the node that is
+ * running and the entry that is running by their absolute paths, so the
+ * plugin depends on no PATH: OpenCode started from a desktop launcher has
+ * none (the ZCode Desktop guide says the same of its hooks).
+ */
+function plugin(args: string[]): number {
+  if (args[0] !== 'opencode' || args.length > 2 || (args.length === 2 && args[1] !== '--global')) {
+    process.stderr.write(`usage: cordon plugin opencode [--global]\n${USAGE}\n`)
+    return 2
+  }
+  const target = args[1] === '--global' ? 'global' : 'project'
+  const entry = realpathSync(fileURLToPath(import.meta.url))
+  const bundle = pluginBundle(entry)
+  if (bundle === null) {
+    process.stderr.write(
+      `the built plugin (${OPENCODE_BUNDLE}) was not found beside ${entry}: reinstall the package, ` +
+        'or run npm run build in a checkout\n',
+    )
+    return 1
+  }
+  const path = pluginPath(target)
+  const source = pluginSource(readFileSync(bundle, 'utf8'), [process.execPath, entry, 'hook', '--harness', 'opencode'], VERSION)
+  let written: ReturnType<typeof writePlugin>
+  try {
+    written = writePlugin(source, path)
+  } catch (error) {
+    process.stderr.write(`could not write ${path}: ${(error as Error).message}\n`)
+    return 1
+  }
+  if (!written.written) {
+    process.stdout.write(`${path} was not written: ${written.reason}. Move it away and run the command again\n`)
+    return 1
+  }
+  process.stdout.write(`wrote ${path}\n`)
+  process.stdout.write(target === 'global'
+    ? 'OpenCode loads it in every project. Restart OpenCode if it is running.\n'
+    : 'OpenCode loads it in the project it was written in. Restart OpenCode if it is running.\n')
+  process.stdout.write('check the installation with: cordon doctor, then cordon probe opencode --pair\n')
+  return 0
 }
 
 /**
@@ -1522,15 +1587,18 @@ function probe(args: string[]): number {
   const versioned = pair && options.length === 4 && versionFlag === '--host-version'
     && typeof hostVersion === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9.+ _()-]{0,79}$/u.test(hostVersion)
   const check = (options.length === 2 || versioned) && flag === '--check' && /^[a-f0-9]{32}$/u.test(supplied ?? '')
-  if ((harness !== 'codex' && !(pair && (harness === 'claude-code' || harness === 'zcode'))) || (!start && !check)) {
-    process.stderr.write('usage: cordon probe codex [--check ID] | cordon probe codex|claude-code|zcode --pair [--check ID [--host-version VERSION]]\n')
+  if ((harness !== 'codex' && !(pair && (harness === 'claude-code' || harness === 'zcode' || harness === 'opencode'))) || (!start && !check)) {
+    process.stderr.write('usage: cordon probe codex [--check ID] | cordon probe opencode|codex|claude-code|zcode --pair [--check ID [--host-version VERSION]]\n')
     return 2
   }
   const journal = readJournal('cordon probe')
   if (journal === null) return 1
   const id = supplied ?? randomBytes(16).toString('hex')
   if (pair) {
-    const effective = policyForDialect(journal.policy, harness === 'codex' ? CODEX : harness === 'zcode' ? ZCODE : CLAUDE_CODE)
+    const effective = policyForDialect(
+      journal.policy,
+      harness === 'codex' ? CODEX : harness === 'zcode' ? ZCODE : harness === 'opencode' ? OPENCODE : CLAUDE_CODE,
+    )
     return pairedProbe(harness, id, start, journal.events, policyHash(effective), hostVersion ?? null)
   }
   const path = join(`cordon-probe-${id}`, '.codex', 'marker.txt')

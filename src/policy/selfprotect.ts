@@ -11,8 +11,22 @@ import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
  */
 // Kimi Code keeps its hooks in .kimi-code (.kimi before 2.0), DeepSeek
 // Harness in .dsh, ZCode in .zcode/cli (setting.json in the CLI, config.json
-// in the Desktop app): each holds the line that wires Cordon in.
-const HARNESS_CONFIG = ['.claude', '.cursor', '.codex', '.gemini', '.kimi-code', '.kimi', '.dsh', '.zcode' + sep + 'cli', '.config' + sep + 'cordon']
+// in the Desktop app), OpenCode in .opencode and in its config directory
+// (.config/opencode where XDG_CONFIG_HOME is not set): each holds the line
+// that wires Cordon in.
+const HARNESS_CONFIG = [
+  '.claude', '.cursor', '.codex', '.gemini', '.kimi-code', '.kimi', '.dsh', '.zcode' + sep + 'cli', '.config' + sep + 'cordon',
+  '.opencode', '.config' + sep + 'opencode',
+]
+
+/**
+ * Configuration files a harness reads by their name, wherever they lie.
+ * OpenCode reads opencode.json and opencode.jsonc from a project's root and
+ * from the directories above it, and a `plugins` line in any of them switches
+ * a plugin off. The file sits in a project's root rather than in a directory
+ * of its own, so the list of directory markers cannot see it.
+ */
+const HARNESS_FILES: ReadonlySet<string> = new Set(['opencode.json', 'opencode.jsonc'])
 
 const HARNESS_SEGMENTS: readonly (readonly string[])[] = HARNESS_CONFIG.map((marker) =>
   marker.split(sep).map(fold),
@@ -74,6 +88,7 @@ function isInside(path: string, home: string): boolean {
 }
 
 function hitsHarnessConfig(path: string): boolean {
+  if (HARNESS_FILES.has(fold(basename(path)))) return true
   const segments = path.split(sep).map(fold)
   return HARNESS_SEGMENTS.some((marker) =>
     segments.some((_, start) => marker.every((part, offset) => part === segments[start + offset])),

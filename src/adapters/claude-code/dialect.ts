@@ -1,7 +1,7 @@
 import { isAbsolute, sep } from 'node:path'
 import type { EffectClass, ToolCall } from '../../core/types.js'
 import type { Policy } from '../../policy/defaults.js'
-import { CODEX_BUILTIN, DEEPSEEK_BUILTIN, KIMI_BUILTIN, ZCODE_BUILTIN } from '../../scope/effects.js'
+import { CODEX_BUILTIN, DEEPSEEK_BUILTIN, KIMI_BUILTIN, OPENCODE_BUILTIN, ZCODE_BUILTIN } from '../../scope/effects.js'
 import { readPatch } from '../../scope/patch.js'
 
 /**
@@ -79,7 +79,7 @@ export interface Dialect {
 }
 
 /** The harnesses this adapter serves, each with what it does with an answer. */
-export type DialectName = 'claude-code' | 'codex' | 'kimi' | 'deepseek' | 'zcode'
+export type DialectName = 'claude-code' | 'codex' | 'kimi' | 'deepseek' | 'zcode' | 'opencode'
 
 const asIs = (call: ToolCall): ToolCall => call
 
@@ -118,25 +118,8 @@ export const CODEX: Dialect = {
   failureField: null,
   textless: named('apply_patch'),
   builtin: CODEX_BUILTIN,
-  translate: (call, cwd) => {
-    if (call.tool !== 'apply_patch') return call
-    // The patch is in `command`, a name the gate reads as a shell command.
-    // It is handed over as `patch`, with the paths lifted out of it under a
-    // name the gate reads as paths. A relative path is where Codex writes
-    // it: against the session's directory.
-    const { command, ...rest } = call.args
-    const read = typeof command === 'string' ? readPatch(command) : null
-    if (read === null) return { unreadable: 'apply_patch carries no patch that names a file' }
-    // With no directory to read it against, a relative path names nothing
-    // the gate can compare, so the patch is not read at all (Kimi).
-    if (cwd === null && read.paths.some((path) => !isAbsolute(path))) {
-      return { unreadable: 'apply_patch names a relative path and the event carries no working directory' }
-    }
-    // Joined as text, not resolved: resolve drops link/.. before the gate
-    // can follow the link (Codex); the gate resolves every form itself.
-    const paths = read.paths.map((path) => (cwd !== null && !isAbsolute(path) ? `${cwd.replace(/[\\/]+$/u, '')}${sep}${path}` : path))
-    return { tool: call.tool, args: { ...rest, patch: command, paths } }
-  },
+  // The patch is in `command`, a name the gate reads as a shell command.
+  translate: (call, cwd) => withPaths(call, 'command', 'apply_patch', cwd),
 }
 
 export const KIMI: Dialect = {
@@ -222,6 +205,69 @@ export const ZCODE: Dialect = {
   textless: named(),
   builtin: ZCODE_BUILTIN,
   translate: asIs,
+}
+
+/**
+ * OpenCode 2.2.7, through the plugin that starts the hook on every event
+ * (src/adapters/opencode/plugin.ts). Measured live, headless and in the TUI
+ * (docs/harnesses.md).
+ *
+ * No question is printed. OpenCode puts a plugin's question to the human in
+ * the TUI as its own permission dialog, without room for the reason, and
+ * under `--auto` it approves it at once. So the question goes through the
+ * unattended gate, as on Codex.
+ *
+ * A throw after a call hands the model the message instead of the result: a
+ * cleaned result goes through a block, and one that could not be read is
+ * withheld.
+ *
+ * What arrives as a prompt is the human's: the plugin leaves out the prompt
+ * of a subagent's session, which the model wrote.
+ */
+export const OPENCODE: Dialect = {
+  name: 'opencode',
+  asks: false,
+  // Measured: a changed `input` is the call that runs, and execute.after
+  // reports the changed one. In an interactive policy the question printed
+  // beside the cut is raised for that changed call.
+  rewrites: true,
+  replaces: 'block',
+  humanPrompts: true,
+  // The plugin hands over the parts the model reads and nothing else:
+  // `output` and `metadata` stay with the harness (measured).
+  partialResults: false,
+  resultField: 'tool_response',
+  // A call that failed arrives as an event too, with its error where the
+  // result would be, and the model reads it the same way.
+  resultAlways: true,
+  failureField: null,
+  textless: named('write', 'edit', 'patch'),
+  builtin: OPENCODE_BUILTIN,
+  // The patch is in `patchText`. OpenCode reads its headers the way Codex
+  // reads apply_patch's (src/scope/patch.ts).
+  translate: (call, cwd) => withPaths(call, 'patchText', 'patch', cwd),
+}
+
+/**
+ * The call with a patch's paths lifted out of its text, or a reason it
+ * cannot be read. The text is handed over as `patch`, with the paths under a
+ * name the gate reads as paths. A relative path is where the harness writes
+ * it: against the session's directory.
+ */
+function withPaths(call: ToolCall, field: string, tool: string, cwd: string | null): ToolCall | { unreadable: string } {
+  if (call.tool !== tool) return call
+  const { [field]: text, ...rest } = call.args
+  const read = typeof text === 'string' ? readPatch(text) : null
+  if (read === null) return { unreadable: `${tool} carries no patch that names a file` }
+  // With no directory to read it against, a relative path names nothing
+  // the gate can compare, so the patch is not read at all (Kimi).
+  if (cwd === null && read.paths.some((path) => !isAbsolute(path))) {
+    return { unreadable: `${tool} names a relative path and the event carries no working directory` }
+  }
+  // Joined as text, not resolved: resolve drops link/.. before the gate
+  // can follow the link (Codex); the gate resolves every form itself.
+  const paths = read.paths.map((path) => (cwd !== null && !isAbsolute(path) ? `${cwd.replace(/[\\/]+$/u, '')}${sep}${path}` : path))
+  return { tool: call.tool, args: { ...rest, patch: text, paths } }
 }
 
 export function policyForDialect(policy: Policy, dialect: Dialect): Policy {

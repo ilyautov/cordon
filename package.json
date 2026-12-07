@@ -13,6 +13,7 @@
     "kimi",
     "deepseek",
     "zcode",
+    "opencode",
     "mcp",
     "provenance",
     "sanitizer"
@@ -32,6 +33,7 @@
   "types": "dist/index.d.ts",
   "files": [
     "dist",
+    "plugin/dist/opencode.js",
     "README.md",
     "README.ru.md",
     "CHANGELOG.md",
@@ -53,7 +55,7 @@
     "build": "npm run build:lib && npm run bundle",
     "build:lib": "tsc -p tsconfig.json && chmod +x dist/cli.js",
     "typecheck": "tsc -p tsconfig.check.json",
-    "bundle": "esbuild src/cli.ts --bundle --platform=node --target=node22 --format=esm --outfile=plugin/dist/cli.js --banner:js=\"import{createRequire as __cordonRequire}from'node:module';const require=__cordonRequire(import.meta.url);\" && echo '{ \"type\": \"module\" }' > plugin/dist/package.json && chmod +x plugin/dist/cli.js"
+    "bundle": "esbuild src/cli.ts --bundle --platform=node --target=node22 --format=esm --outfile=plugin/dist/cli.js --banner:js=\"import{createRequire as __cordonRequire}from'node:module';const require=__cordonRequire(import.meta.url);\" && echo '{ \"type\": \"module\" }' > plugin/dist/package.json && chmod +x plugin/dist/cli.js && esbuild src/adapters/opencode/plugin-entry.ts --bundle --platform=node --target=node22 --format=esm --external:@opencode/plugin --outfile=plugin/dist/opencode.js"
   },
   "dependencies": {
     "htmlparser2": "^12.0.0",

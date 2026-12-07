@@ -258,7 +258,7 @@ describe('doctor: the default source view', () => {
     // Cordon does not give.
     const report = doctor(home())
 
-    expect(report.harnesses.map((h) => h.name).sort()).toEqual(['claude-code', 'codex', 'deepseek', 'gemini-cli', 'kimi', 'zcode'])
+    expect(report.harnesses.map((h) => h.name).sort()).toEqual(['claude-code', 'codex', 'deepseek', 'gemini-cli', 'kimi', 'opencode', 'zcode'])
 
     const gemini = report.harnesses.find((h) => h.name === 'gemini-cli')
     expect(gemini?.limits.join(' ')).toContain('tool result')
@@ -287,6 +287,14 @@ describe('doctor: the default source view', () => {
     expect(zcode).toMatch(/no message counts as yours/)
     expect(zcode).toMatch(/cannot replace or withhold/)
     expect(zcode).toMatch(/subagent/)
+    // OpenCode, measured live on 2.2.7: a question is nobody's, a cleaned
+    // result arrives as an error, and a plugin the harness cannot load is
+    // skipped without a word.
+    const opencode = report.harnesses.find((h) => h.name === 'opencode')?.limits.join(' ') ?? ''
+    expect(opencode).toMatch(/no question is put to anyone/)
+    expect(opencode).toMatch(/cordon approve/)
+    expect(opencode).toMatch(/withheld/)
+    expect(opencode).toMatch(/skipped in silence/)
   })
 
   it("doctor's output states the second harness's limits in words", () => {

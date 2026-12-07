@@ -29,7 +29,9 @@ src/session/      state between processes, and its expiry
 src/policy/       loading and defaults, plus protection of Cordon's own files
 src/notify/       the channel to the owner that the agent cannot reach
 src/adapters/     claude-code and gemini-cli: translate harness events, hold no security logic;
-                  codex, kimi and deepseek: the claude-code adapter with a dialect of what each harness honours;
+                  codex, kimi, deepseek and zcode: the claude-code adapter with a dialect of what each harness honours;
+                  opencode: the plugin OpenCode loads and the command that writes it. Each event starts the
+                  claude-code adapter's hook in a process of its own, so a crash cannot take the server down;
                   mcp: a stdio JSON-RPC gateway in front of one subprocess or Streamable HTTP endpoint, same rule;
                   langchain: a createAgent middleware, same rule — beforeModel feeds the user
                   turn, wrapToolCall carries the gate and the observation

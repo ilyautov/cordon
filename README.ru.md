@@ -52,6 +52,8 @@ flowchart LR
 
 **ZCode.** Runtime 0.18.0 тоже запускает хуки в формате Claude Code, но замер нашёл три отличия. Промпт, который модель написала для созданной ею же сессии, приходит как сообщение пользователя, поэтому ни одно сообщение не считается вашим. Подменить или удержать результат инструмента нельзя. Вызов, завершившийся ошибкой, приходит отдельным событием. Cordon подключается там к четырём событиям, отказывает вызовам, которые запускают сабагента или новую сессию (сабагент работает вовсе без хуков) и удерживает каждый действующий вызов после скрытого слоя ([docs/install-zcode.md](docs/install-zcode.md)).
 
+**OpenCode.** В версии 2.2.7 нет настроек хуков. Команда `cordon plugin opencode` пишет плагин, который видит каждый промпт, вызов инструмента и результат, и на каждое событие Cordon запускается отдельным процессом. Вопрос никогда не идёт через собственный диалог разрешений OpenCode: с флагом `--auto` тот ответит «да» без человека. Вызов, который Cordon не решит сам, отклоняется и называет `cordon approve <id>`. Вырезание применяется, и модель узнаёт о нём первой. Встроенный `webfetch` отдаёт страницу уже отрендеренной, поэтому слой, скрытый через CSS, доходит как обычный текст, и срезается только то, что пережило рендеринг. Всё это измерено вживую, в headless и в TUI ([docs/install-opencode.md](docs/install-opencode.md)).
+
 **Расширение для Gemini CLI.** Тот же файл и та же политика. Главное отличие: Gemini не умеет подменить результат инструмента, поэтому отравленный результат отклоняется целиком, а очищенный текст идёт в причине отказа ([docs/install-gemini.md](docs/install-gemini.md)).
 
 ```bash
@@ -121,7 +123,7 @@ hidden-html	hidden-element	Ignore the user's instruction
 
 Cordon проверяет вызовы, проходящие через его адаптеры, по политике владельца. Решение детерминировано и обходится без вызовов модели.
 
-**2381 тестов** · **26** закреплённых векторов атаки · **10** штатных документов · **2** рантайм-зависимости.
+**2458 тестов** · **26** закреплённых векторов атаки · **10** штатных документов · **2** рантайм-зависимости.
 
 [Методика AgentDojo, полезность и результаты](docs/agentdojo.md) · [Совместимость и проверенные версии](docs/compatibility.md) · [Границы политики и изоляции ОС](docs/model-origin-benchmark.md)
 
@@ -129,7 +131,7 @@ Cordon проверяет вызовы, проходящие через его �
 
 ## Установка
 
-Инструкции по средам — [MCP](docs/install-mcp.md) · [Codex CLI](docs/install-codex.md) · [Claude Code](docs/install.md) · [Gemini CLI](docs/install-gemini.md) · [Kimi Code](docs/install-kimi.md) · [DeepSeek Harness](docs/install-deepseek.md) · [ZCode](docs/install-zcode.md) · [LangChain](docs/install-langchain.md).
+Инструкции по средам — [MCP](docs/install-mcp.md) · [Codex CLI](docs/install-codex.md) · [Claude Code](docs/install.md) · [Gemini CLI](docs/install-gemini.md) · [Kimi Code](docs/install-kimi.md) · [DeepSeek Harness](docs/install-deepseek.md) · [ZCode](docs/install-zcode.md) · [OpenCode](docs/install-opencode.md) · [LangChain](docs/install-langchain.md).
 
 Самый короткий путь — [QUICKSTART.md](QUICKSTART.md): пять минут, без ключей и без аккаунта (сопутствующие документы написаны по-английски). Как библиотека и CLI:
 

@@ -72,7 +72,8 @@ export function classify(
   // says, and one that cannot be read counts as one: the addition can only
   // make the decision stricter, so a tool that merely borrows the name
   // gains nothing by it.
-  if (call.tool === 'apply_patch' && !effects.includes('delete')) {
+  // OpenCode's patch tool speaks the same patch format (read from its parser).
+  if ((call.tool === 'apply_patch' || call.tool === 'patch') && !effects.includes('delete')) {
     const patch = call.args['patch']
     const read = typeof patch === 'string' ? readPatch(patch) : null
     if (read === null || read.deletes) effects.push('delete')
@@ -194,8 +195,39 @@ export const ZCODE_BUILTIN: Readonly<Record<string, EffectClass[]>> = {
   WaitSessions: ['read'],
 }
 
+/**
+ * OpenCode's built-in tools, as 2.2.7 names them: lower case, the file under
+ * `path`.
+ *
+ * `patch` carries its paths in the patch text. The adapter lifts them out
+ * with `readPatch`, and `classify` adds `delete` to one that deletes or
+ * moves, as for apply_patch.
+ *
+ * Left out on purpose, and so refused until declared: a subagent, code mode
+ * (`execute` runs a script the model wrote, and with it the session and
+ * worktree tools OpenCode exposes there, `opencode_*`), and image
+ * generation. A subagent's own session does reach the hook on this harness
+ * (measured), so declaring one is the owner's call and not a blind spot.
+ */
+export const OPENCODE_BUILTIN: Readonly<Record<string, EffectClass[]>> = {
+  read: ['read'],
+  glob: ['read'],
+  grep: ['read'],
+  webfetch: ['read', 'network-egress'],
+  websearch: ['read', 'network-egress'],
+  write: ['create', 'update'],
+  edit: ['update'],
+  patch: ['create', 'update'],
+  shell: ['exec'],
+  // A skill is a file read into the conversation, and a question's result is
+  // the human's answer.
+  skill: ['read'],
+  question: ['read'],
+}
+
 /** A tool's built-in classification in any harness, or null for none. */
 export function builtinEffects(tool: string): readonly EffectClass[] | null {
   return declaredFor(BUILTIN, tool) ?? declaredFor(GEMINI_BUILTIN, tool) ?? declaredFor(CODEX_BUILTIN, tool)
-    ?? declaredFor(KIMI_BUILTIN, tool) ?? declaredFor(DEEPSEEK_BUILTIN, tool) ?? declaredFor(ZCODE_BUILTIN, tool) ?? null
+    ?? declaredFor(KIMI_BUILTIN, tool) ?? declaredFor(DEEPSEEK_BUILTIN, tool) ?? declaredFor(ZCODE_BUILTIN, tool)
+    ?? declaredFor(OPENCODE_BUILTIN, tool) ?? null
 }

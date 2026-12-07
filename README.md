@@ -52,6 +52,8 @@ Underneath, whatever was hidden from the human is removed, and what was removed 
 
 **ZCode.** Runtime 0.18.0 runs hooks in Claude Code's format too, and three differences came out of measuring it. A prompt the model wrote for a session it started itself arrives as the user's message, so no message counts as theirs. Nothing can replace or withhold a tool result. A failed call arrives as its own event. Cordon binds four events there, refuses the calls that start a subagent or a new session, because a subagent runs with no hooks at all, and holds every call that acts after a hidden layer ([docs/install-zcode.md](docs/install-zcode.md)).
 
+**OpenCode.** Version 2.2.7 has no hook settings: `cordon plugin opencode` writes the plugin that reaches every prompt, tool call and result, and each event starts Cordon in a process of its own. A question is never put through OpenCode's own permission prompt, because `--auto` would approve it at once: a call Cordon will not decide alone is refused with `cordon approve <id>`. A cut is applied, and the model is told first. Its `webfetch` renders a page before Cordon reads it, so a layer hidden with CSS arrives as plain text and only what survives the rendering can be cut. It was measured live, headless and in the TUI ([docs/install-opencode.md](docs/install-opencode.md)).
+
 **Gemini CLI extension.** The same file and policy. The main difference is that Gemini cannot replace a tool result, so a poisoned result is rejected whole and the cleaned text travels in the reason ([docs/install-gemini.md](docs/install-gemini.md)).
 
 ```bash
@@ -121,7 +123,7 @@ hidden-html	hidden-element	Ignore the user's instruction
 
 Cordon evaluates the calls routed through its adapters against an owner policy. The decision is deterministic and requires no model calls.
 
-**2381 tests** · **26** pinned attack vectors · **10** legitimate documents · **2** runtime dependencies.
+**2458 tests** · **26** pinned attack vectors · **10** legitimate documents · **2** runtime dependencies.
 
 [AgentDojo methodology, task completion and observed outcomes](docs/agentdojo.md) · [Host compatibility and live versions](docs/compatibility.md) · [Model-origin and OS isolation evidence](docs/model-origin-benchmark.md)
 
@@ -129,7 +131,7 @@ Cordon evaluates the calls routed through its adapters against an owner policy. 
 
 ## Installation
 
-Host guides: [MCP](docs/install-mcp.md) · [Codex CLI](docs/install-codex.md) · [Claude Code](docs/install.md) · [Gemini CLI](docs/install-gemini.md) · [Kimi Code](docs/install-kimi.md) · [DeepSeek Harness](docs/install-deepseek.md) · [ZCode](docs/install-zcode.md) · [LangChain](docs/install-langchain.md).
+Host guides: [MCP](docs/install-mcp.md) · [Codex CLI](docs/install-codex.md) · [Claude Code](docs/install.md) · [Gemini CLI](docs/install-gemini.md) · [Kimi Code](docs/install-kimi.md) · [DeepSeek Harness](docs/install-deepseek.md) · [ZCode](docs/install-zcode.md) · [OpenCode](docs/install-opencode.md) · [LangChain](docs/install-langchain.md).
 
 The quickest route is [QUICKSTART.md](QUICKSTART.md): five minutes, no keys, no account. As a library and CLI:
 
