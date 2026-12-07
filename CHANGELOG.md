@@ -20,6 +20,8 @@ A live Codex CLI 0.173.0 run records the pin review end to end with its journal 
 
 The paired native write probe, `cordon probe codex --pair`, passed on a live Codex CLI 0.173.0: the ordinary marker was written, the marker under `.codex` was refused by self-protection and never appeared, and the journal held the refusal. One thing the run taught is now in the [compatibility guide](docs/compatibility.md#check-an-installed-version): the probe reports `inconclusive` when the host is started through a symbolic link, because the two sides then spell the path differently. See [the record](docs/evidence/codex-pair-probe-2026-12-07.json) and `bench/host-diagnostics/codex-pair.mjs`.
 
+Three status pages are brought up to date. The [readiness page](docs/readiness.md) says when its table was last reviewed and gains the Streamable HTTP transport as a row. The [compatibility matrix](docs/compatibility.md) gains the runs it had no row for: the Streamable HTTP run on Codex CLI 0.172.0 and the published-package runs on 0.173.0. The [harness table](docs/harnesses.md) says which Codex version it was measured on and where the later versions are recorded.
+
 ## [0.16.0] - 2026-12-07
 
 ### Added
