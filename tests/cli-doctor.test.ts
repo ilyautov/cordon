@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
@@ -332,5 +332,53 @@ describe('doctor: MCP pinning', () => {
     expect(doctor(dir).mcpPin).toEqual({ on: true, servers: 1 })
     writeFileSync(join(dir, 'policy.yaml'), 'mcp:\n  pin: false\n')
     expect(doctor(dir).mcpPin.on).toBe(false)
+  })
+
+  it('names a pin writer lock and how long it has been there, and leaves it alone', () => {
+    const dir = home()
+    expect(doctor(dir).pinLock).toBeNull()
+    mkdirSync(join(dir, 'mcp-pins'))
+    const lockPath = join(dir, 'mcp-pins', '.writer-lock')
+    mkdirSync(lockPath)                             // the test stands in for a writer that never finished
+    const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000)
+    utimesSync(lockPath, twoHoursAgo, twoHoursAgo)
+    const report = doctor(dir)
+    const lock = report.pinLock
+    if (lock === null || lock === 'unknown') throw new Error(`doctor reported ${JSON.stringify(lock)} for a lock that is there`)
+    expect(lock.path).toBe(lockPath)
+    expect(lock.heldForSeconds).toBeGreaterThanOrEqual(7200)
+    expect(lock.heldForSeconds).toBeLessThan(7210)
+    const warning = report.warnings.find((w) => w.includes('.writer-lock'))
+    expect(warning).toContain('MCP pins are busy')
+    expect(warning).toContain('recover-an-interrupted-pin-write')
+    expect(warning).toContain('doctor does not remove it')
+    // Removing a lock is the owner's act: a tool that did it on its own would
+    // steal it from a writer that is merely slow.
+    expect(existsSync(lockPath)).toBe(true)
+    expect(report.selfCheck).toBe('ok')
+  })
+
+  it('says when the pin lock cannot be checked, instead of reporting none', () => {
+    const dir = home()
+    const pins = join(dir, 'mcp-pins')
+    mkdirSync(pins)
+    chmodSync(pins, 0o600)
+    locked.push(pins)
+    const report = doctor(dir)
+    expect(report.pinLock).toBe('unknown')
+    expect(report.warnings.some((w) => w.includes('pin writer lock could not be checked'))).toBe(true)
+  })
+
+  it("prints the lock for the human, in the words 'MCP pins are busy' names", () => {
+    const dir = home()
+    mkdirSync(join(dir, 'mcp-pins', '.writer-lock'), { recursive: true })
+    const out = execFileSync('node', [join(process.cwd(), 'plugin', 'dist', 'cli.js'), 'doctor'], {
+      input: '',
+      env: { ...process.env, CORDON_HOME: dir },
+      encoding: 'utf8',
+    })
+    expect(out).toContain('warning: the MCP pin writer lock')
+    expect(out).toContain('doctor does not remove it')
+    expect(out).toContain('self-check: ok')
   })
 })

@@ -18420,6 +18420,7 @@ function doctor(home = cordonHome()) {
       `no write permission for ${home}: session state will not be saved, and every call will become a refusal`
     );
   }
+  const pinLock = pinWriterLock(home, warnings);
   let policy;
   try {
     policy = loadPolicy(home);
@@ -18434,6 +18435,7 @@ function doctor(home = cordonHome()) {
       exposure: false,
       credentialsOutbound: "unknown",
       mcpPin: { on: false, servers: 0 },
+      pinLock,
       mcpView: MCP_VIEW,
       declaredViews: [],
       harnesses: HARNESS_LIMITS,
@@ -18496,12 +18498,28 @@ function doctor(home = cordonHome()) {
     exposure: policy.exposure,
     credentialsOutbound: outboundCredentialMode(policy),
     mcpPin: { on: policy.mcp.pin, servers: pinnedServers(home) },
+    pinLock,
     mcpView: MCP_VIEW,
     declaredViews: declaredViews(policy.toolsReturn),
     harnesses: HARNESS_LIMITS,
     memory,
     selfCheck: ledgerBroken ? "broken" : selfCheck()
   };
+}
+function pinWriterLock(home, warnings) {
+  const lock = join17(home, "mcp-pins", ".writer-lock");
+  try {
+    const heldForSeconds = Math.floor((Date.now() - lstatSync4(lock).mtimeMs) / 1e3);
+    warnings.push(
+      `the MCP pin writer lock ${lock} has been there for ${heldForSeconds} s: every gateway and owner command using this home refuses with "MCP pins are busy" until it is gone. Stop all of them, then remove it by hand (docs/install-mcp.md#recover-an-interrupted-pin-write); doctor does not remove it`
+    );
+    return { path: lock, heldForSeconds };
+  } catch (error) {
+    const code = error.code;
+    if (code === "ENOENT" || code === "ENOTDIR") return null;
+    warnings.push(`the MCP pin writer lock could not be checked (${lock}): ${error.message}`);
+    return "unknown";
+  }
 }
 function pinnedServers(home) {
   try {

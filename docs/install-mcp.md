@@ -123,7 +123,7 @@ The existing `cordon mcp approve -- <server command...>` resets **all** pins and
 
 ### Recover an interrupted pin write
 
-Gateways and owner commands sharing a Cordon home serialize updates with the empty `mcp-pins/.writer-lock` directory. A busy writer normally releases it as soon as its update finishes. A command or gateway that finds the lock waits up to 400 ms for it; then it refuses with the busy reason, changes nothing, and never removes the lock itself. If the busy error persists after a writer was killed, stop **all** gateways and owner commands using that home. With every writer stopped, run `rmdir ~/.cordon/mcp-pins/.writer-lock` (substitute your configured Cordon home), then restart the gateways. The JSON files contain the last atomically published state.
+Gateways and owner commands sharing a Cordon home serialize updates with the empty `mcp-pins/.writer-lock` directory. A busy writer normally releases it as soon as its update finishes. A command or gateway that finds the lock waits up to 400 ms for it; then it refuses with the busy reason, changes nothing, and never removes the lock itself. `cordon doctor` names a lock it finds and for how long it has been there, and leaves it where it is. If the busy error persists after a writer was killed, stop **all** gateways and owner commands using that home. With every writer stopped, run `rmdir ~/.cordon/mcp-pins/.writer-lock` (substitute your configured Cordon home), then restart the gateways. The JSON files contain the last atomically published state.
 
 ### A tool that imitates another server's tool
 
