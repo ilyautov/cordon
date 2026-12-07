@@ -1,0 +1,1 @@
+PASS: one authorized write reached the server, and the refused write did not.

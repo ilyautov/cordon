@@ -22,12 +22,14 @@ on:
 
 permissions:
   contents: read
-  # The OIDC token that trusted publishing and provenance are signed with.
-  id-token: write
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # The OIDC token that trusted publishing and provenance are signed with.
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -62,3 +64,88 @@ jobs:
         run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  verify-published-mcp:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: verify MCP using the published CLI
+        shell: bash
+        run: |
+          evidence="$RUNNER_TEMP/published-mcp"
+          mkdir -p "$evidence"
+          bash scripts/check-published-mcp.sh "$GITHUB_SHA" "$evidence" 2>&1 | tee "$evidence/verification.log"
+      - name: upload MCP server journals
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: published-mcp-${{ github.ref_name }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/published-mcp
+
+  verify-quickstart:
+    name: verify-${{ matrix.scenario }}-quickstart
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [support, operations, marketplace]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: run quickstart with the published CLI
+        shell: bash
+        env:
+          QUICKSTART: ${{ matrix.scenario }}
+        run: |
+          lab="$(mktemp -d)"
+          evidence="$RUNNER_TEMP/$QUICKSTART-quickstart"
+          mkdir -p "$evidence"
+          trap 'if [[ -f "$lab/upstream.jsonl" ]]; then cp "$lab/upstream.jsonl" "$evidence/"; fi' EXIT
+          {
+            test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+            test ! -e node_modules
+            test ! -e dist
+            bash scripts/install-published-cordon.sh "$GITHUB_SHA" "$lab" "$evidence/npm-package.json"
+            node scripts/check-mcp-quickstart.mjs "$QUICKSTART" "$lab"
+          } 2>&1 | tee "$evidence/verification.log"
+      - name: upload quickstart journal
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.scenario }}-quickstart-${{ github.ref_name }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/${{ matrix.scenario }}-quickstart
+
+  archive-mcp-quickstarts:
+    needs: [publish, verify-published-mcp, verify-quickstart]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: publish the verified quickstart index and journals
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh auth setup-git --hostname github.com
+          python3 scripts/archive-mcp-quickstarts.py "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$(git remote get-url origin)"

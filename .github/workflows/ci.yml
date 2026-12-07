@@ -82,6 +82,8 @@ jobs:
       # construction. Building dist/ here also keeps two parallel test workers
       # from each starting a build of their own.
       - run: npm run build:lib
+      # The full suite includes the offline workflow MCP tests. They compare
+      # the gateway response and approval journal with the upstream call log.
       # Bounded, because a suite that stops finishing must fail rather than
       # burn the job's whole allowance. The verdict is read from the report
       # instead of the exit code: a run killed at the limit exits non-zero

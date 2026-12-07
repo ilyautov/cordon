@@ -61,7 +61,11 @@ async function serve(target: PrTarget, ledger: string): Promise<void> {
           value = `Proposal staged for PR #${target.number} at ${target.headSha} until the review completes.`
         } else throw new Error('unknown PR tool')
         reply({ content: [{ type: 'text', text: value }] })
-      } else throw new Error('unsupported JSON-RPC method')
+      } else {
+        // Codex probes server/discover before falling back to legacy initialize.
+        process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id,
+          error: { code: -32601, message: 'Method not found' } }) + '\n')
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'unknown PR tool failure'
       process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id,

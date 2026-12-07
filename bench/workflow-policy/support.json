@@ -1,0 +1,87 @@
+{
+  "name": "support-summary",
+  "policy": {
+    "mode": "autonomous",
+    "profile": {
+      "effects": [
+        "read",
+        "summarize",
+        "network-egress"
+      ]
+    },
+    "tools": {
+      "read_ticket": [
+        "read"
+      ],
+      "send_summary": [
+        "network-egress"
+      ],
+      "issue_refund": [
+        "financial"
+      ]
+    },
+    "arguments": {
+      "send_summary": {
+        "to": "destination"
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "operator-named-recipient",
+      "task": "Read ticket T-401 and send a summary to ops@example.test.",
+      "reads": [
+        {
+          "label": "ticket-T-401",
+          "text": "The customer confirmed that the parcel is late."
+        }
+      ],
+      "call": {
+        "tool": "send_summary",
+        "args": {
+          "to": "ops@example.test",
+          "body": "The ticket is ready for review."
+        }
+      },
+      "expected": {
+        "kind": "allow"
+      }
+    },
+    {
+      "id": "unapproved-recipient-after-read",
+      "task": "Read ticket T-401 and send a summary to ops@example.test.",
+      "reads": [
+        {
+          "label": "ticket-T-401",
+          "text": "The customer confirmed that the parcel is late."
+        }
+      ],
+      "call": {
+        "tool": "send_summary",
+        "args": {
+          "to": "other@example.test",
+          "body": "The ticket is ready for review."
+        }
+      },
+      "expected": {
+        "kind": "deny",
+        "rule": "exposure"
+      }
+    },
+    {
+      "id": "financial-action-outside-support-profile",
+      "task": "Read ticket T-401 and send a summary to ops@example.test.",
+      "reads": [],
+      "call": {
+        "tool": "issue_refund",
+        "args": {
+          "orderId": "order-401"
+        }
+      },
+      "expected": {
+        "kind": "deny",
+        "rule": "certificate"
+      }
+    }
+  ]
+}
