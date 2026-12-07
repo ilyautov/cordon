@@ -28,6 +28,8 @@ The two privacy pages carry one table of what Cordon keeps and for how long, and
 
 The "Where to go next" list of the quickstart gains the [Codex guide](docs/install-codex.md), the [MCP guide](docs/install-mcp.md) and the two features new in this release: the Streamable HTTP endpoint and refusing a call that carries a credential.
 
+The ClawHub workflow is in English like the rest of the repository: its comments, and the descriptions of its two inputs, which a reader sees in the "Run workflow" form.
+
 ## [0.16.0] - 2026-12-07
 
 ### Added
