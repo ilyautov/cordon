@@ -118,17 +118,22 @@ jobs:
         run: |
           # Cordon must pass its own documentation cleanly: a finding there
           # means either an invisible character that crept into the text, or
-          # the tool mangling its own docs. Files are iterated one by one:
-          # scan reads a single file per run and refuses extra ones.
+          # the tool mangling its own docs. Every tracked Markdown file is
+          # scanned, one by one: scan reads a single file per run and refuses
+          # extra ones. Fixtures under tests, bench and examples are data, not
+          # documentation. Through 0.16.0 the step read a list of seventeen
+          # files by name, and a guide that was not on it was never scanned.
           #
-          # docs/scenarios.md is deliberately excluded. It describes attacks,
-          # which means it contains them, and will always produce findings.
-          # Gating on it means either a permanently red build or weakening the
-          # condition until it means nothing. QUICKSTART.md is excluded for the
-          # same reason: it opens by showing the reader a real hidden block.
-          # The pull-request template is excluded because HTML comments are
-          # what a template is made of.
-          for f in README.md README.ru.md docs/audit.md docs/comparison.md docs/enterprise.md docs/readiness.md docs/agentdojo.md docs/install.md docs/install-gemini.md docs/live-run.md SECURITY.md CONTRIBUTING.md PRIVACY_POLICY.md SUPPORT.md CODE_OF_CONDUCT.md AGENTS.md assets/README.md; do
+          # Four files carry attacks or templates on purpose and stay out by
+          # name. docs/scenarios.md and docs/adversarial-report.md describe
+          # attacks, which means they contain them. QUICKSTART.md opens by
+          # showing the reader a real hidden block. The pull-request template
+          # is made of HTML comments. Gating on them means either a
+          # permanently red build or weakening the condition until it means
+          # nothing.
+          skip=' QUICKSTART.md docs/scenarios.md docs/adversarial-report.md .github/PULL_REQUEST_TEMPLATE.md '
+          for f in $(git ls-files '*.md' | grep -v -E '^(tests|bench|examples)/'); do
+            case "$skip" in *" $f "*) continue ;; esac
             node dist/cli.js scan "$f" --json > /tmp/self-scan.json
             node -e "
               const r = require('/tmp/self-scan.json')
