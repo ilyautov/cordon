@@ -24,6 +24,8 @@ Three status pages are brought up to date. The [readiness page](docs/readiness.m
 
 The local PR review and guarded merge are called experimental in both READMEs and in their two guides. They are tested and opt-in, and their commands may change between releases. The [owner commands page](docs/pr-owner-actions.md) is no longer titled a draft.
 
+The two privacy pages carry one table of what Cordon keeps and for how long, and a test holds them to each other and to the source. They disagreed, and neither was complete. `PRIVACY_POLICY.md` said the journal is never rotated, after a 50 MB cap had been added, and that the policy is never written, after `cordon init` and `cordon policy apply` came to write it. No page listed every directory: `approvals/` and `memory/` were missing from one, `mcp-pins/` from the install guide, and `budgets/` from all three. An approval request was described without the arguments of the call it holds. The [install guide](docs/install.md#what-cordon-keeps-on-disk) now points at the table instead of keeping a copy. See [the privacy policy](PRIVACY_POLICY.md).
+
 ## [0.16.0] - 2026-12-07
 
 ### Added
