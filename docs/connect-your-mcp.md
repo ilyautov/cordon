@@ -19,7 +19,7 @@ lab="$(mktemp -d)"
 lab="$(cd "$lab" && pwd -P)"
 mkdir "$lab/work" "$lab/cordon-home"
 npm --prefix "$lab" install --ignore-scripts --no-audit --no-fund \
-  --registry=https://registry.npmjs.org @ilyautov/cordon@0.15.6
+  --registry=https://registry.npmjs.org @ilyautov/cordon@0.16.0
 node -p "require(process.argv[1]).version" "$lab/node_modules/@ilyautov/cordon/package.json"
 printf 'Lab directory: %s\n' "$lab"
 ```

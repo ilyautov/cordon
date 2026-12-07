@@ -4,6 +4,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follo
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-07
+
+### Added
+
+- A [bring-your-own MCP guide](docs/connect-your-mcp.md) for local stdio servers. Verify a permitted and a refused call against an upstream journal.
+- [Live Codex evidence](docs/evidence/codex-mcp-v0.15.6/README.md) for a local connector, single-use support approval, and account recovery. The archived runs were recorded with 0.15.6.
+- The [security lab library](docs/security-labs/README.md) links 231 public cases, 45 external evaluation resources, and 18 defensive scenario cards. New paired MCP checks cover account recovery, resource scope, and triage permissions.
+
+### Changed
+
+- The English and Russian READMEs show the call flow, MCP setup and live evidence first. The three release quickstarts continue to publish verified, versioned server journals.
+
 ## [0.15.6] - 2026-12-06
 
 After publishing to npm and passing the release checks, Cordon archives the three MCP quickstart journals and updates the public release index. The README and the landing page use that index to link to the matching quickstarts and journals for support, back-office operations, and marketplaces.
