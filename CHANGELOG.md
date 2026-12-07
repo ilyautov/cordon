@@ -32,6 +32,8 @@ The ClawHub workflow is in English like the rest of the repository: its comments
 
 Both READMEs name the platforms: Linux and macOS are tested on Node 22 and 24, and Windows is not tested. Neither said, and the `portability` matrix has no Windows job.
 
+The install skill, the one the ClawHub workflow publishes, matches the README again. It quoted attack success falling from 79% to 7% where the README and the report say from 56% to 10%. It said the MCP gateway and the LangChain middleware had not been run live, though [live runs of both](docs/live-run.md) had been recorded in September. It described four of the nine things Cordon keeps on disk. The skill now points at the pages that are kept current, the harness table, the compatibility matrix, the list of what Cordon is not and the [table of what it keeps](PRIVACY_POLICY.md#what-is-written-to-disk), and keeps its caution that no live run of Gemini CLI is recorded.
+
 ## [0.16.0] - 2026-12-07
 
 ### Added
