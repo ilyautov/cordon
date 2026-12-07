@@ -81,17 +81,7 @@ The direct command checks the CLI, not whether Claude Code invoked its hook. Bef
 
 ## What Cordon keeps on disk
 
-Every hook event is a separate process, so memory between them lives as files in Cordon's home directory.
-
-| What | Where | How long it lives |
-|---|---|---|
-| Policy | `~/.cordon/policy.yaml` | until you delete it |
-| Decision journal | the path from `notify.file` | until you delete it |
-| Session state: provenance of what was read, certificate narrowing, the links, names and words of your own messages that exempt a call | `~/.cordon/sessions/` | a day after the session's last event |
-| Accumulated text of the displayed answer | `~/.cordon/drafts/` | an hour after the last delta |
-| One-time approvals on the MCP gateway and in LangChain: the tool and the refusal's reason | `~/.cordon/approvals/` | void after an hour, swept after that |
-| Timestamp of the last sweep | `~/.cordon/last-sweep` | overwritten |
-| Memory written after untrusted content was read: path, source label, time | `~/.cordon/memory/` | thirty days after the write, or until `cordon: trust memory` |
+Every hook event is a separate process, so memory between them lives as files in Cordon's home directory. What is kept there, and for how long, is one table in the [privacy policy](../PRIVACY_POLICY.md#what-is-written-to-disk), and a test holds that table to the source. The rest of this section is about the sweep that removes what has expired.
 
 Session state and drafts hold content that came from untrusted sources: hashes of what was read, source labels, fragments of answer text. There is no reason for it to sit there indefinitely, so expired files are deleted automatically.
 
