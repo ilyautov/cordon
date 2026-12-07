@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follo
 
 ## [Unreleased]
 
+Set `credentials.outbound` to `deny` to refuse tool calls containing a recognized credential, including a key pasted by the user. The denial cannot be approved. The default `review` keeps the previous behavior. See [outbound credentials](docs/install.md#a-credential-leaving-the-machine).
+
 ## [0.16.0] - 2026-12-07
 
 ### Added

@@ -62,7 +62,7 @@ gemini extensions install https://github.com/ilyautov/cordon
 
 **Memory across sessions.** A page read on Monday leaves a note in `CLAUDE.md`, and on Thursday a clean session obeys it. When a session that read untrusted content writes into memory, Cordon records the write: a path, a source and a time, never the content. Every later session then starts under the exposure mark until the user writes `cordon: trust memory`.
 
-**Credentials going out.** A GitHub, OpenAI, AWS or similar credential in a call that is more than a local write escalates. The reason names the kind, never the value.
+**Credentials going out.** Set `credentials.outbound` to `deny` to block a tool call carrying a recognized key, even one the user pasted. This includes remote search queries and custom write tools. Recognized native file writes keep their ordinary policy checks. The default is `review`. [Configuration and limits](docs/install.md#a-credential-leaving-the-machine).
 
 **The source-influence footer.** A few lines under the answer when it matches an untrusted page verbatim:
 
@@ -119,7 +119,7 @@ hidden-html	hidden-element	Ignore the user's instruction
 
 Cordon evaluates the calls routed through its adapters against an owner policy. The decision is deterministic and requires no model calls.
 
-**2298 tests** · **26** pinned attack vectors · **10** legitimate documents · **2** runtime dependencies.
+**2321 tests** · **26** pinned attack vectors · **10** legitimate documents · **2** runtime dependencies.
 
 [AgentDojo methodology, task completion and observed outcomes](docs/agentdojo.md) · [Host compatibility and live versions](docs/compatibility.md) · [Model-origin and OS isolation evidence](docs/model-origin-benchmark.md)
 
