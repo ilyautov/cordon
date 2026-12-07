@@ -6,6 +6,56 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follo
 
 The MCP gateway can connect to a public Streamable HTTP endpoint with `cordon mcp --url URL`. Remote tools go through discovery, per-tool pin review and the call policy. Each endpoint has its own pins. The gateway accepts JSON and SSE replies and stops on an interrupted call without replaying it. See [HTTP configuration and protocol limits](docs/install-mcp.md#remote-streamable-http-endpoints).
 
+Set `credentials.outbound` to `deny` to refuse tool calls containing a recognized credential, including a key pasted by the user. The denial cannot be approved. The default `review` keeps the previous behavior. See [outbound credentials](docs/install.md#a-credential-leaving-the-machine).
+
+## [0.16.0] - 2026-12-07
+
+### Added
+
+- A [bring-your-own MCP guide](docs/connect-your-mcp.md) for local stdio servers. Verify a permitted and a refused call against an upstream journal.
+- [Live Codex evidence](docs/evidence/codex-mcp-v0.15.6/README.md) for a local connector, single-use support approval, and account recovery. The archived runs were recorded with 0.15.6.
+- The [security lab library](docs/security-labs/README.md) links 231 public cases, 45 external evaluation resources, and 18 defensive scenario cards. New paired MCP checks cover account recovery, resource scope, and triage permissions.
+
+### Changed
+
+- The English and Russian READMEs show the call flow, MCP setup and live evidence first. The three release quickstarts continue to publish verified, versioned server journals.
+
+## [0.15.6] - 2026-12-06
+
+After publishing to npm and passing the release checks, Cordon archives the three MCP quickstart journals and updates the public release index. The README and the landing page use that index to link to the matching quickstarts and journals for support, back-office operations, and marketplaces.
+
+## [0.15.5] - 2026-12-06
+
+Release CI now runs the [support](docs/quickstart-mcp-support.md), [back-office](docs/quickstart-mcp-operations.md) and [marketplace](docs/quickstart-mcp-marketplace.md) MCP quickstarts independently against the published npm package. Each verifies one-time approval and uploads its server journal with the three expected calls.
+
+## [0.15.4] - 2026-12-06
+
+The [back-office](docs/quickstart-mcp-operations.md) and [marketplace](docs/quickstart-mcp-marketplace.md) MCP quickstarts use the published npm package and the existing synthetic workflow scenarios. The walkthroughs hard-block deletion and price changes, respectively, and show how a one-time approval allows exactly one unchanged note or reply draft to reach the test server. Each server journal records the read, the allowed write and the approved write.
+
+## [0.15.3] - 2026-12-06
+
+After publishing to npm, release CI runs the [support agent quickstart](docs/quickstart-mcp-support.md) from a clean checkout of the matching tag. It installs the published package, approves one call through the owner CLI, and uploads the server journal with the three expected calls.
+
+## [0.15.2] - 2026-12-06
+
+The [MCP quickstart for support agents](docs/quickstart-mcp-support.md) uses the published npm package, a synthetic ticket and an inert MCP server. It walks through an allowed summary, a blocked refund, and one owner-approved delivery. The upstream journal verifies that the approved call reached the server once and that replayed or modified calls did not.
+
+## [0.15.1] - 2026-12-06
+
+After publishing to npm, the release workflow installs that exact version and checks MCP delivery and single-use approvals with the installed CLI. The workflow uploads the test server journals even when a test fails.
+
+## [0.15.0] - 2026-12-06
+
+The repository includes an [offline workflow policy check](docs/workflow-policy-check.md) with synthetic support, operations and marketplace cases. It compares the policy engine's decisions with the operator's expectations before an agent is connected to action tools.
+
+CI runs the same cases against the MCP gateway and checks the upstream server's journal. Two approval scenarios verify that only the original call reaches the server, exactly once, and that changed arguments and replays stay blocked.
+
+## [0.14.0] - 2026-12-06
+
+The [Codex quickstart](docs/quickstart-codex.md) walks through an isolated install, a paired live hook probe and read-only PR review. The local review server now returns JSON-RPC method-not-found for unsupported discovery requests, allowing Codex 0.174.0 to fall back to its supported initialization path.
+
+`cordon mcp changes` lists the fields that changed in each MCP tool declaration, and `cordon mcp approve-change <id>` releases that one reviewed declaration while its siblings stay held. On a live Codex CLI 0.166.0 a fresh session called the approved version once and never called the held one ([record](docs/evidence/codex-mcp-pin-refresh-2026-11-23.json)). An owner's decision on pins is written to the journal before the pin changes, as `cordon approve` already was, and the pin writer lock is under test. The corpus count and the battery figures in the docs are the ones the code gives today.
+
 The MCP gateway records changes to individual tool declarations. Owners can inspect the changed fields with `cordon mcp changes`, approve one exact declaration with `cordon mcp approve-change <id>`, and refresh the host's list. Existing hash-only pins still apply. See [reviewing a tool change](docs/install-mcp.md#review-a-tool-change).
 
 An owner's decision on MCP pins is on record. `cordon mcp approve-change <id>` writes `pin-approval-given` to the journal before the pin changes: the change's id, the SHA-256 of the declaration it releases, the tool and the server it belongs to, the policy and the OS user who ran the command. A journal that cannot take the line means the approval is not given, as it already did for `cordon approve`. When the pin cannot then be written, because another writer holds the pin store or the directory refuses, a second line, `pin-approval-lapsed`, says nothing was approved. `cordon mcp approve -- <server command...>`, which discards every pin of one server, is recorded the same way: `pins-reset` before the pins go, and `pins-reset-failed` when they could not be removed. A server that was never pinned leaves no line. Neither command wrote anything before, so after an approval the journal showed a tool held and then silence, and an owner's decision could not be told from a pin file edited by anything else running as that user. A reset that meets a busy or unwritable pin store is now reported in a line instead of a stack trace. A read-through review of the per-tool approval found both gaps, and found the writer lock without a test. It has four: the owner's command and the gateway's listing each wait on a lock another writer holds and then go ahead, and each refuses with the busy reason when the lock stays, without ever removing it.
