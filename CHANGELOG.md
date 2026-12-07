@@ -16,6 +16,8 @@ Two tests of the pin writer lock released the lock on a timer counted from the s
 
 CI's self-scan now reads every tracked Markdown file instead of seventeen named ones, so a guide that was never on the list is scanned too. The four files that carry attacks or templates on purpose stay out by name.
 
+A live Codex CLI 0.173.0 run records the pin review end to end with its journal lines. A server changed one tool's description between sessions: the gateway hid the tool and wrote `mcp-drift`, the owner's `cordon mcp approve-change` wrote `pin-approval-given`, a fresh session called the approved tool once, and a reset wrote `pins-reset`. Until now those lines were tested in process and no record showed them from a real host. See [the record](docs/evidence/codex-mcp-pin-journal-2026-12-07.json) and `bench/codex-mcp/pin-journal.mjs`.
+
 ## [0.16.0] - 2026-12-07
 
 ### Added
