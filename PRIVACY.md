@@ -10,7 +10,7 @@ What the harness hands its hooks: your messages to the agent, the arguments of e
 
 ## What it stores, where, and for how long
 
-Everything is written under Cordon's home directory, `~/.cordon` (or `CORDON_HOME`), except the decision journal, which goes wherever your policy's `notify.file` points; the policies `cordon init` writes put it at `~/.cordon/events.jsonl`.
+Everything is written under Cordon's home directory, `~/.cordon` (or `CORDON_HOME`), except the decision journal, which goes wherever your policy's `notify.file` points (the policies `cordon init` writes put it at `~/.cordon/events.jsonl`), and the plugin `cordon plugin opencode` writes for OpenCode, the last row of the table, which holds Cordon's own code and nothing of your sessions.
 
 | What | Where | How long it lives |
 |---|---|---|
@@ -23,6 +23,7 @@ Everything is written under Cordon's home directory, `~/.cordon` (or `CORDON_HOM
 | Calls counted against a budget of your policy: one empty file per call, its time in the name | `~/.cordon/budgets/` | the window of that budget, a minute, an hour or a day; removed when the effect is counted again |
 | Memory files written after untrusted content was read: the path or tool name, the source label, the session and the time. Not what was written | `~/.cordon/memory/` | thirty days, or until you trust it |
 | The mark of the last sweep: an empty file, only its modification time matters | `~/.cordon/last-sweep` | rewritten by each sweep, never removed |
+| The plugin that `cordon plugin opencode` writes for OpenCode: Cordon's built hook and the paths it is started by. Nothing of your sessions | `.opencode/plugins/cordon/index.js` in the project, or `~/.config/opencode/plugins/cordon/index.js` with `--global` | until you delete it; written again by each run of the command |
 
 Expired files are deleted automatically on your next message, at most once an hour. Deleting `~/.cordon` removes everything Cordon has kept, except a journal you placed elsewhere.
 

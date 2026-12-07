@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { PLUGIN_ID } from '../src/adapters/opencode/install.js'
 import { APPROVAL_TTL_MS } from '../src/session/approvals.js'
 import { MEMORY_TTL_MS } from '../src/session/memory.js'
 import { MAX_JOURNAL_BYTES } from '../src/notify/notifier.js'
@@ -107,6 +108,18 @@ describe('what Cordon keeps, as the privacy pages state it', () => {
       expect(lifetime('~/.cordon/approvals/'), file).toContain(said(APPROVAL_TTL_MS))
       expect(lifetime('~/.cordon/memory/'), file).toContain(said(MEMORY_TTL_MS))
       expect(lifetime('`notify.file`'), file).toContain(`at ${MAX_JOURNAL_BYTES / 1024 / 1024} MB`)
+    }
+  })
+
+  it('names the one file Cordon writes outside its home, beside the journal', () => {
+    // `cordon plugin opencode` is the second thing to write outside Cordon's
+    // home, after the journal, and both pages went on saying the journal was
+    // the only one. The directory is read from the source, so a plugin
+    // renamed there fails here until the pages say the new name.
+    for (const [file, heading] of PAGES) {
+      const plugin = rows(file, heading).find((row) => row[1]?.includes(`.opencode/plugins/${PLUGIN_ID}/index.js`))
+      expect(plugin, `${file}: no row names the plugin the OpenCode command writes`).toBeDefined()
+      expect(plugin?.[0], file).toContain('cordon plugin opencode')
     }
   })
 

@@ -14,7 +14,7 @@ The opt-in [local pull request review](docs/pr-review-workflow.md) is outside al
 
 ## What is written to disk
 
-Everything lives under `~/.cordon`, or under `$CORDON_HOME` if you set it. Nothing is written outside that directory except the journal, whose path you choose yourself.
+Everything lives under `~/.cordon`, or under `$CORDON_HOME` if you set it. Nothing is written outside that directory except the journal, whose path you choose yourself, and the plugin `cordon plugin opencode` writes for OpenCode, the last row of the table. The plugin is Cordon's own code, with the paths it is started by, and nothing of your sessions.
 
 | What | Where | How long it lives |
 |---|---|---|
@@ -27,6 +27,7 @@ Everything lives under `~/.cordon`, or under `$CORDON_HOME` if you set it. Nothi
 | Calls counted against a budget of your policy: one empty file per call, its time in the name | `~/.cordon/budgets/` | the window of that budget, a minute, an hour or a day; removed when the effect is counted again |
 | Memory files written after untrusted content was read: the path or tool name, the source label, the session and the time. Not what was written | `~/.cordon/memory/` | thirty days, or until you trust it |
 | The mark of the last sweep: an empty file, only its modification time matters | `~/.cordon/last-sweep` | rewritten by each sweep, never removed |
+| The plugin that `cordon plugin opencode` writes for OpenCode: Cordon's built hook and the paths it is started by. Nothing of your sessions | `.opencode/plugins/cordon/index.js` in the project, or `~/.config/opencode/plugins/cordon/index.js` with `--global` | until you delete it; written again by each run of the command |
 
 The directories that hold pieces of what was read (`sessions`, `drafts`, `approvals`, `memory`, `budgets`) are created with mode `0700`, the files inside them with `0600`. That is deliberate rather than decorative. `cordon doctor --self-check` runs its sample in a temporary directory of its own and leaves your home alone.
 
