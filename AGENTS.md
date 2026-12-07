@@ -51,7 +51,7 @@ node scripts/no-invisible.mjs
 node scripts/check-claims.mjs
 ```
 
-All five have to be green before a commit. `npm run build` matters more than it looks: `plugin/dist/cli.js` is committed, so a source change without a rebuild ships a bundle that does not match the sources, and the bundle is what actually runs in the harness.
+All five have to be green before a commit. `npm run build` matters more than it looks: `plugin/dist/cli.js` is committed, so a source change without a rebuild ships a bundle that does not match the sources, and the bundle is what actually runs in the harness. Build it in a checkout whose `node_modules` is a directory of its own: through a symbolic link to another checkout, esbuild writes that checkout's path into the bundle beside every dependency, the test that compares the bundle with its sources passes on that machine and fails in CI.
 
 Run `npm test` and `node scripts/check-claims.mjs` sequentially. The claims check launches Vitest internally; concurrent full suites have triggered time-bounded test and approval failures under load.
 
