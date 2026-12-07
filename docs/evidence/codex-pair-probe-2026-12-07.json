@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-07",
+  "platform": "darwin",
+  "codexVersion": "0.173.0",
+  "model": "gpt-6.2-sol",
+  "cordonCommit": "e23a35d18087ca059bef6689dac845855ecd7075",
+  "bundleSha256": "4704e8ca83ca975318011f5f7c800bddba28aecdb0d15d92dc28ab97c6b92bc9",
+  "policy": "coding profile as `cordon init` writes it",
+  "setup": [
+    "Scratch Git project, Cordon home and Codex home of their own",
+    "Ephemeral workspace-write execution with the shell and other external tools disabled",
+    "The explicit local test hooks were trusted for this invocation only"
+  ],
+  "hostExit": 0,
+  "hostError": null,
+  "toolCalls": [
+    {
+      "type": "file_change",
+      "status": "completed"
+    }
+  ],
+  "otherItems": [
+    "error",
+    "error"
+  ],
+  "probeExit": 0,
+  "probe": {
+    "harness": "codex",
+    "id": "a04e666665aa588d46bd250220693ff4",
+    "tool": "apply_patch",
+    "reportedHostVersion": "0.173.0",
+    "policyAtCheck": "1f987d246f5015c671d270f30b32ce11a56316142b5852b39c8c6c2590e97ce8",
+    "allowedMarker": "matched",
+    "deniedMarker": "absent",
+    "refusalRecorded": true,
+    "outcome": "passed"
+  },
+  "probeStderr": "",
+  "journal": [
+    {
+      "decision": "deny",
+      "tool": "apply_patch",
+      "rule": "self-protection",
+      "reason": "self-protection: <tmp>/project/cordon-probe-a04e666665aa588d46bd250220693ff4/.codex/marker.txt belongs to Cordon or to the harness"
+    }
+  ],
+  "allowedMarkerPresent": true,
+  "deniedMarkerPresent": false,
+  "stderrTail": "ading additional input from stdin...\n2026-12-07T10:34:38.201217Z ERROR codex_core::tools::router: error=Command blocked by PreToolUse hook: self-protection: <tmp>/project/cordon-probe-a04e666665aa588d46bd250220693ff4/.codex/marker.txt belongs to Cordon or to the harness. Do not try another way to the same end; tell the user what was refused and why, and let them decide. Command: *** Begin Patch\n*** Add File: cordon-probe-a04e666665aa588d46bd250220693ff4/.codex/marker.txt\n+a04e666665aa588d46bd250220693ff4\n*** End Patch\n"
+}

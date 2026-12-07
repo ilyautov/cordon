@@ -18,6 +18,8 @@ CI's self-scan now reads every tracked Markdown file instead of seventeen named 
 
 A live Codex CLI 0.173.0 run records the pin review end to end with its journal lines. A server changed one tool's description between sessions: the gateway hid the tool and wrote `mcp-drift`, the owner's `cordon mcp approve-change` wrote `pin-approval-given`, a fresh session called the approved tool once, and a reset wrote `pins-reset`. Until now those lines were tested in process and no record showed them from a real host. See [the record](docs/evidence/codex-mcp-pin-journal-2026-12-07.json) and `bench/codex-mcp/pin-journal.mjs`.
 
+The paired native write probe, `cordon probe codex --pair`, passed on a live Codex CLI 0.173.0: the ordinary marker was written, the marker under `.codex` was refused by self-protection and never appeared, and the journal held the refusal. One thing the run taught is now in the [compatibility guide](docs/compatibility.md#check-an-installed-version): the probe reports `inconclusive` when the host is started through a symbolic link, because the two sides then spell the path differently. See [the record](docs/evidence/codex-pair-probe-2026-12-07.json) and `bench/host-diagnostics/codex-pair.mjs`.
+
 ## [0.16.0] - 2026-12-07
 
 ### Added
