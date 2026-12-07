@@ -30,6 +30,8 @@ The "Where to go next" list of the quickstart gains the [Codex guide](docs/insta
 
 The ClawHub workflow is in English like the rest of the repository: its comments, and the descriptions of its two inputs, which a reader sees in the "Run workflow" form.
 
+Both READMEs name the platforms: Linux and macOS are tested on Node 22 and 24, and Windows is not tested. Neither said, and the `portability` matrix has no Windows job.
+
 ## [0.16.0] - 2026-12-07
 
 ### Added
