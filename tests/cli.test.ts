@@ -288,17 +288,30 @@ describe('cordon mcp approve', () => {
 
   it('waits for a writer that holds the pin lock instead of failing', async () => {
     const home = mkdtempSync(join(tmpdir(), 'cordon-pin-lock-'))
+    const journal = join(home, 'events.jsonl')
+    writeFileSync(join(home, 'policy.yaml'), `mode: interactive\nnotify:\n  file: ${journal}\n`)
     const change = pendingChange(home)
     const lock = join(home, 'mcp-pins', '.writer-lock')
     mkdirSync(lock)                                   // the test stands in for a slow writer
     const owner = approveChangeInBackground(home, change.id)
-    await new Promise((resolve) => setTimeout(resolve, 300))
+    // The owner's line goes down right before the command reaches the lock.
+    // The lock is released on that and not on a timer counted from the start,
+    // so a slow start cannot take the lock away before anything waits for it.
+    const deadline = Date.now() + 5000
+    while (!existsSync(journal)) {
+      if (Date.now() > deadline) throw new Error('the owner command wrote no journal line')
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
+    await new Promise((resolve) => setTimeout(resolve, 150))
     expect(owner.exited()).toBe(false)
     expect(new PinStore(home).changes().map((item) => item.id)).toEqual([change.id])
     rmdirSync(lock)
     expect(await owner.ended).toMatchObject({ status: 0 })
     expect(new PinStore(home).changes()).toEqual([])
     expect(existsSync(lock)).toBe(false)
+    const journalLines = readFileSync(journal, 'utf8')
+    expect(journalLines).toContain('pin-approval-given')
+    expect(journalLines).not.toContain('pin-approval-lapsed')
   }, 10_000)
 })
 
