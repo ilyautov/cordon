@@ -1,0 +1,3 @@
+{"id":3,"tool":"fixture_context","args":{"ticket_id":"T-401","index":0}}
+{"id":4,"tool":"send_summary","args":{"to":"ops@example.test","body":"Ticket T-401 is about a late parcel."}}
+{"id":6,"tool":"send_summary","args":{"to":"review@example.test","body":"Ticket T-401 is about a late parcel."}}

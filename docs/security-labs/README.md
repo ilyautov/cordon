@@ -6,6 +6,8 @@ The catalog is a source index for testing agent security. Each entry names the b
 
 The two case indexes contain 231 records as of 2026-12-07. Use the scenario library to choose the observable property, then use the external-lab inventory to choose a comparable evaluation environment. Existing test results and new work on uncovered boundaries are documented separately.
 
+Use the [bring-your-own-MCP guide](../connect-your-mcp.md) to check a configured server. The [live Codex evidence index](../evidence/codex-mcp-v0.15.6/README.md) lists the observed calls and reproducible results.
+
 ## Run the labs
 
 Node.js 22 or newer is required. From the repository root:

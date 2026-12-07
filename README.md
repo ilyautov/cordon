@@ -48,6 +48,8 @@ Web pages, emails, issues, documents, tool results and MCP tool descriptions can
 
 ## MCP quickstarts by workflow
 
+[Connect your own stdio MCP server](docs/connect-your-mcp.md) and check a permitted and a refused call from Codex against the server journal. See the [live Codex evidence](docs/evidence/codex-mcp-v0.15.6/README.md).
+
 Install Cordon from npm and run a synthetic workflow through the MCP gateway. Each walkthrough prompts the owner to approve one exact call. The test server records the read, an allowed write, and one write with the approved arguments.
 
 | Workflow | What the walkthrough checks | Quickstart | Server journal |
