@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follo
 
 ## [Unreleased]
 
+The MCP gateway can connect to a public Streamable HTTP endpoint with `cordon mcp --url URL`. Remote tools go through discovery, per-tool pin review and the call policy. Each endpoint has its own pins. The gateway accepts JSON and SSE replies and stops on an interrupted call without replaying it. See [HTTP configuration and protocol limits](docs/install-mcp.md#remote-streamable-http-endpoints).
+
 Set `credentials.outbound` to `deny` to refuse tool calls containing a recognized credential, including a key pasted by the user. The denial cannot be approved. The default `review` keeps the previous behavior. See [outbound credentials](docs/install.md#a-credential-leaving-the-machine).
 
 ## [0.16.0] - 2026-12-07

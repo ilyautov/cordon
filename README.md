@@ -56,7 +56,7 @@ Underneath, whatever was hidden from the human is removed, and what was removed 
 gemini extensions install https://github.com/ilyautov/cordon
 ```
 
-**MCP gateway.** `cordon mcp -- npx server-x` is a stdio proxy for Claude Desktop, Cursor or any MCP host. It cleans tool descriptions and results and gates every `tools/call`; a refused call never reaches the server. Tools are pinned on first sight. Run `cordon mcp changes` to see new tools and field-level changes. The gateway holds each one until the owner accepts that exact declaration with `cordon mcp approve-change <id>`. So is a tool named to imitate another server's tool, such as `read_file` with a Cyrillic letter in it. A dead gateway is a dead server, not a silent pass ([docs/install-mcp.md](docs/install-mcp.md)).
+**MCP gateway.** `cordon mcp -- npx server-x` is a stdio proxy for Claude Desktop, Cursor or any MCP host. For a remote Streamable HTTP endpoint, use `cordon mcp --url https://host.example/mcp`. The gateway cleans tool descriptions and results and gates every `tools/call`; a refused call never reaches the server. Tools are pinned on first sight. Run `cordon mcp changes` to see new tools and field-level changes. The gateway holds each one until the owner accepts that exact declaration with `cordon mcp approve-change <id>`. So is a tool named to imitate another server's tool, such as `read_file` with a Cyrillic letter in it. A dead gateway is a dead server, not a silent pass ([docs/install-mcp.md](docs/install-mcp.md)).
 
 **LangChain middleware.** `createCordonMiddleware(...)` for `createAgent` (LangChain.js v1). It feeds the user's message on `beforeModel` and gates every tool call on `wrapToolCall` ([docs/install-langchain.md](docs/install-langchain.md)).
 
@@ -119,7 +119,7 @@ hidden-html	hidden-element	Ignore the user's instruction
 
 Cordon evaluates the calls routed through its adapters against an owner policy. The decision is deterministic and requires no model calls.
 
-**2321 tests** · **26** pinned attack vectors · **10** legitimate documents · **2** runtime dependencies.
+**2336 tests** · **26** pinned attack vectors · **10** legitimate documents · **2** runtime dependencies.
 
 [AgentDojo methodology, task completion and observed outcomes](docs/agentdojo.md) · [Host compatibility and live versions](docs/compatibility.md) · [Model-origin and OS isolation evidence](docs/model-origin-benchmark.md)
 
