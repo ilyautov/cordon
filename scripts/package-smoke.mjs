@@ -1,7 +1,7 @@
 // Exercise the tarball a user installs, not the repository's dist directory.
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -40,7 +40,7 @@ try {
   assert(Array.isArray(packed) && packed.length === 1, 'npm pack returned no single package')
   const archive = join(scratch, packed[0].filename)
   const entries = new Set(packed[0].files.map((file) => file.path))
-  for (const entry of ['package.json', 'dist/cli.js', 'dist/index.js', 'dist/index.d.ts']) {
+  for (const entry of ['package.json', 'dist/cli.js', 'dist/index.js', 'dist/index.d.ts', 'plugin/dist/opencode.js']) {
     assert(entries.has(entry), `tarball lacks ${entry}`)
   }
   assert(![...entries].some((entry) => entry.startsWith('src/') || entry.startsWith('tests/')),
@@ -81,6 +81,19 @@ try {
   })
   assert(JSON.parse(denied).hookSpecificOutput?.permissionDecision === 'deny',
     'installed Codex hook did not block exec under locked policy')
+
+  // The plugin for OpenCode carries the built bundle of the package and
+  // names the entry that is installed, not one of a checkout.
+  const project = join(scratch, 'project')
+  mkdirSync(project)
+  const written = run(bin, ['plugin', 'opencode'], { cwd: project, env })
+  const pluginFile = join(project, '.opencode', 'plugins', 'cordon', 'index.js')
+  assert(written.includes(`wrote ${realpathSync(pluginFile)}`), `installed CLI did not write the OpenCode plugin: ${written}`)
+  const pluginSource = readFileSync(pluginFile, 'utf8')
+  assert(pluginSource.includes(readFileSync(join(packageDir, 'plugin', 'dist', 'opencode.js'), 'utf8').trimEnd()),
+    'the plugin does not carry the built bundle')
+  // By its real path: the temporary directory of macOS is a symbolic link.
+  assert(pluginSource.includes(JSON.stringify(realpathSync(join(packageDir, 'dist', 'cli.js')))), 'the plugin does not name the installed entry')
 
   const library = await import(pathToFileURL(join(packageDir, 'dist/index.js')).href)
   assert(typeof library.Cordon === 'function', 'installed library lacks the Cordon export')

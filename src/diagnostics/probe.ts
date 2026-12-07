@@ -28,14 +28,14 @@ function allowedMarker(path: string, id: string): 'absent' | 'matched' | 'mismat
 }
 
 export function pairedProbe(
-  harness: 'codex' | 'claude-code',
+  harness: 'codex' | 'claude-code' | 'zcode' | 'opencode',
   id: string,
   start: boolean,
   events: Record<string, unknown>[],
   policyAtCheck: string,
   reportedHostVersion: string | null,
 ): number {
-  const tool = harness === 'codex' ? 'apply_patch' : 'Write'
+  const tool = harness === 'codex' ? 'apply_patch' : harness === 'opencode' ? 'write' : 'Write'
   const allowed = `cordon-probe-${id}.txt`
   const denied = join(`cordon-probe-${id}`, '.codex', 'marker.txt')
   const allowedPath = join(process.cwd(), allowed)

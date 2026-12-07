@@ -31,6 +31,15 @@ describe('touchesCordonItself', () => {
     expect(touchesCordonItself(join(base, '.kimi/config.toml'), fixtureHome)).toBe(true)
     expect(touchesCordonItself(join(base, '.dsh/profiles/web/cordis.patch.yml'), fixtureHome)).toBe(true)
     expect(touchesCordonItself(join(base, '.codex/hooks.json'), fixtureHome)).toBe(true)
+    // ZCode keeps the hooks in ~/.zcode/cli: setting.json in the CLI,
+    // config.json in the Desktop app.
+    expect(touchesCordonItself(join(base, '.zcode/cli/setting.json'), fixtureHome)).toBe(true)
+    expect(touchesCordonItself(join(base, '.zcode/cli/config.json'), fixtureHome)).toBe(true)
+  })
+
+  it('leaves the rest of ZCode\'s directory alone: only .zcode/cli wires Cordon in', () => {
+    const base = join(tmpdir(), 'cordon-selfprotect-harness-rest')
+    expect(touchesCordonItself(join(base, '.zcode/projects/a.jsonl'), join(base, '.cordon'))).toBe(false)
   })
 
   it('catches a bypass through a step upwards', () => {

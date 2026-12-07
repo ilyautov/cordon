@@ -23,6 +23,13 @@
  * the exception: loosened, it names a different file than the one Codex
  * writes (Codex keeps a U+FEFF that `\s` trims, and spaces after the
  * marker), so where the two differ both are returned and both are checked.
+ *
+ * OpenCode's `patch` tool speaks the same format, and its parser
+ * (packages/util/src/patch.ts at 2.2.7) was read against this one before the
+ * tool was taken in: a header is a line trimmed at both ends outside an
+ * update section and at its end only inside one, matched with the exact
+ * words and case, and the path is the rest of the line trimmed. Where the
+ * two differ this reader is the wider, as with Codex.
  */
 
 export interface PatchTargets {

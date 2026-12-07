@@ -228,9 +228,16 @@ function observe(
     env.policy,
   )
 
+  // A line the harness wrote over the result is scanned as a label: a hidden
+  // layer in it is still reported, and its words are not the source's
+  // (src/output/tool-text.ts, `HARNESS_LINES`).
+  const found: Finding[] = []
+  if (extracted.harnessLine !== undefined) {
+    for (const finding of cordon.observe(extracted.harnessLine, source, 'label').findings) found.push(finding)
+  }
+
   let changed = false
   let substitute = true
-  const found: Finding[] = []
   const cleaned = extracted.parts.map((part) => {
     const envelope = cordon.observe(part.text, source, part.content ? 'content' : 'label')
     // Not spread: a page with 140 000 comments made a push with that many
@@ -375,7 +382,7 @@ function report(
 }
 
 /** Built-in tools that fetch from the web, in every harness this adapter serves. */
-const WEB_TOOLS: ReadonlySet<string> = new Set(['WebFetch', 'WebSearch', 'FetchURL', 'web_fetch', 'web_search', 'webrun'])
+const WEB_TOOLS: ReadonlySet<string> = new Set(['WebFetch', 'WebSearch', 'FetchURL', 'web_fetch', 'web_search', 'webrun', 'webfetch', 'websearch'])
 
 /** Built-in tools that read files. */
 const FILE_TOOLS: ReadonlySet<string> = new Set([
@@ -388,7 +395,7 @@ const FILE_TOOLS: ReadonlySet<string> = new Set([
  */
 function sourceKind(tool: string): Source['kind'] {
   if (WEB_TOOLS.has(tool)) return 'web'
-  if (tool === 'Bash' || tool === 'bash') return 'bash'
+  if (tool === 'Bash' || tool === 'bash' || tool === 'shell') return 'bash'
   if (FILE_TOOLS.has(tool)) return 'file'
   return 'tool'
 }

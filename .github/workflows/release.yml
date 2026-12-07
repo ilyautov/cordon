@@ -51,11 +51,12 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - name: the committed bundle is the one the sources build
-        # The plugin runs plugin/dist/cli.js straight from the repository. A
-        # tag whose bundle differs from its sources would ship code nobody
-        # reviewed, so the release stops here instead.
-        run: git diff --exit-code -- plugin/dist/cli.js
+      - name: the committed bundles are the ones the sources build
+        # The plugin runs plugin/dist/cli.js straight from the repository, and
+        # `cordon plugin opencode` copies plugin/dist/opencode.js into what it
+        # writes. A tag whose bundle differs from its sources would ship code
+        # nobody reviewed, so the release stops here instead.
+        run: git diff --exit-code -- plugin/dist/cli.js plugin/dist/opencode.js
       - run: node scripts/no-invisible.mjs
       - name: installed package smoke
         run: npm run test:package

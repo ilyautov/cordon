@@ -591,7 +591,14 @@ function selfMarkers(cordonHome: string): string[] {
   // src/policy/selfprotect.ts; a directory added there and not here was
   // reachable through the shell (Codex, reviewing the Kimi and DeepSeek
   // connectors).
-  return [cordonHome, '.cordon', '.claude/settings', '.claude/hooks', '.cursor', '.codex', '.gemini', '.kimi', '.dsh']
+  // ZCode keeps the hooks that wire Cordon in under .zcode/cli: setting.json
+  // in the CLI, config.json in the Desktop app. OpenCode loads its plugins
+  // from .opencode/plugins and from its config directory, and a line in any
+  // opencode.json(c) switches a plugin off.
+  return [
+    cordonHome, '.cordon', '.claude/settings', '.claude/hooks', '.cursor', '.codex', '.gemini', '.kimi', '.dsh', '.zcode/cli',
+    '.opencode', '.config/opencode', 'opencode.json',
+  ]
 }
 
 function escalate(ctx: GateContext, rule: Rule, reason: string, source?: string): Decision {
@@ -866,6 +873,9 @@ function nativeFileWrite(host: NativeHost | undefined, tool: string): boolean {
     case 'codex': return tool === 'apply_patch'
     case 'gemini-cli': return tool === 'write_file' || tool === 'replace'
     case 'deepseek': return tool === 'write' || tool === 'edit'
+    // ZCode names its file tools as Claude Code does (docs/harnesses.md).
+    case 'zcode': return tool === 'Write' || tool === 'Edit'
+    case 'opencode': return tool === 'write' || tool === 'edit' || tool === 'patch'
     default: return false
   }
 }

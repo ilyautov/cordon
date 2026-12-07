@@ -33,6 +33,12 @@ export interface Extracted {
   links: string[]
   /** A source-selected identifier that stays intact but still counts as a read. */
   opaque: boolean
+  /**
+   * A line the harness wrote itself at the head of the result, the call's own
+   * argument come back (`harnessLines`). It is taken out of `parts`: scanned
+   * as a label, never recorded as what the source said.
+   */
+  harnessLine?: string
 }
 
 /**
@@ -50,6 +56,9 @@ const TEXTLESS: ReadonlySet<string> = new Set(['Write', 'Edit', 'NotebookEdit', 
 const TEXT_KEYS: ReadonlySet<string> = new Set([
   'text', 'stdout', 'stderr', 'content', 'result', 'output',
   'message', 'description', 'instructions', 'body', 'error', 'data',
+  // The HTTP status line (`Not Found`), as ZCode's WebFetch and OpenCode's
+  // webfetch report it. Read as text: it is a string the source chose.
+  'statustext',
 ])
 
 /**
@@ -73,6 +82,18 @@ const LABEL_KEYS: ReadonlySet<string> = new Set([
   'title', 'label', 'name', 'query', 'command', 'activeform', 'code',
 ])
 
+/** A media type, under the names the harnesses and the MCP servers give it. */
+const MEDIA_TYPE_KEYS: ReadonlySet<string> = new Set(['mimetype', 'mediatype', 'contenttype'])
+
+/**
+ * A media type with optional parameters (`text/html; charset=utf-8`). It is
+ * the one identifier that legitimately holds spaces, so it is recognized by
+ * its grammar rather than by the absence of whitespace (ZCode's WebFetch and
+ * OpenCode's webfetch send the page's envelope; read as prose, every fetch
+ * was a result that could not be read).
+ */
+const MEDIA_TYPE = /^[\w.+-]+\/[\w.+-]+(?:\s*;\s*[\w.+-]+(?:=[\w.+-]+)?)*$/u
+
 /** Identifier fields that hold a link rather than a path or an id. */
 const LINK_KEYS: ReadonlySet<string> = new Set(['uri', 'url', 'urls', 'contenturl', 'href', 'link', 'links'])
 
@@ -89,11 +110,35 @@ const OPAQUE_KEYS: ReadonlySet<string> = new Set([
   ...LINK_KEYS, 'host', 'hostname',
   'filepath', 'filepaths', 'path', 'paths', 'file', 'files', 'filename', 'filenames',
   'toolname', 'tool', 'id', 'uuid', 'sessionid', 'requestid',
-  'mimetype', 'mediatype', 'encoding', 'language', 'lang', 'format', 'extension', 'ext',
+  'mimetype', 'mediatype', 'contenttype', 'encoding', 'language', 'lang', 'format', 'extension', 'ext',
   'sha', 'hash', 'key', 'errorcode', 'codetext',
   'nextcursor', 'uritemplate',
   'cwd', 'model', 'version', 'timestamp', 'date',
   'oldstring', 'newstring',
+])
+
+/**
+ * Lines a harness writes itself, at the head of a result or in place of one,
+ * by the name of the tool that answers with them. OpenCode 2.2.7 was measured:
+ *
+ *   - `read` answers "Read file <path>, lines <a>-<b>" and then the numbered
+ *     lines, and "File not found: <path>" when there is no file;
+ *   - `webfetch` fails with "Unable to fetch <url>" or "Transport error
+ *     (GET <url>)".
+ *
+ * Each is the call's own argument come back. Recorded as what the source
+ * said, it made every later call holding that path or link a value "that came
+ * from" the file or the page (measured live: after one read, a shell command
+ * naming the file by absolute path was refused). A line of the harness is a
+ * label: still scanned for a hidden layer, never provenance.
+ *
+ * Matched whole and at the very start, and only for the tool named: a server
+ * chooses its own text, and its name tells nothing. A line that fails to
+ * match stays content, which costs a refusal and never a pass.
+ */
+const HARNESS_LINES: ReadonlyMap<string, readonly RegExp[]> = new Map([
+  ['read', [/^Read file [^\n]+, lines \d+-\d+\n/u, /^File not found: [^\n]+\n?$/u]],
+  ['webfetch', [/^Unable to fetch \S+\n?$/u, /^Transport error \([A-Z]+ \S+\)\n?$/u]],
 ])
 
 /**
@@ -140,7 +185,7 @@ const STRUCTURAL_VALUES: ReadonlySet<string> = new Set([
 function inertOpaque(key: string, value: string): boolean {
   const folded = fold(key)
   if (value === '' || /^-?\d+(?:\.\d+)?$/u.test(value) || STRUCTURAL_VALUES.has(value.toLowerCase())) return true
-  if (folded === 'mimetype' || folded === 'mediatype') return /^[\w.+-]+\/[\w.+-]+$/u.test(value)
+  if (MEDIA_TYPE_KEYS.has(folded)) return MEDIA_TYPE.test(value)
   if (folded === 'sha' || folded === 'hash') return /^[a-f0-9]{32,128}$/iu.test(value)
   if (folded === 'timestamp' || folded === 'date') return /^\d{4}-\d{2}-\d{2}(?:T[\d:.+-]+Z?)?$/u.test(value)
   if (folded === 'version') return /^v?\d+(?:\.\d+)*(?:[-+][\w.-]+)?$/u.test(value)
@@ -175,13 +220,26 @@ export function extractText(tool: string, response: unknown, textless = false, k
   // ("Wrote 1 bytes to notes.txt"), and read as content it marked the session
   // as having read something untrusted after every edit the model made.
   if (textless || TEXTLESS.has(tool)) return { known: true, parts: [], unseen: false, links: [], opaque: false }
-  if (typeof response === 'string') return { known: true, parts: [{ text: response, content: true }], unseen: false, links: [], opaque: false }
-
   const scan: Scan = { keys, parts: [], known: true, nodes: 0, size: 0, unseen: false, links: [], opaque: false }
-  visit(response, '', 0, scan)
-  return scan.known
-    ? { known: true, parts: scan.parts, unseen: scan.unseen, links: scan.links, opaque: scan.opaque }
-    : { known: false, parts: [], unseen: false, links: [], opaque: false }
+  if (typeof response === 'string') scan.parts.push({ text: response, content: true })
+  else visit(response, '', 0, scan)
+  if (!scan.known) return { known: false, parts: [], unseen: false, links: [], opaque: false }
+
+  const first = scan.parts[0]
+  let harnessLine: string | undefined
+  if (first?.content === true) {
+    for (const line of HARNESS_LINES.get(tool) ?? []) {
+      const head = line.exec(first.text)
+      if (head === null) continue
+      harnessLine = head[0]
+      scan.parts[0] = { text: first.text.slice(head[0].length), content: true }
+      break
+    }
+  }
+  return {
+    known: true, parts: scan.parts, unseen: scan.unseen, links: scan.links, opaque: scan.opaque,
+    ...(harnessLine === undefined ? {} : { harnessLine }),
+  }
 }
 
 /**
@@ -195,6 +253,8 @@ export function extractText(tool: string, response: unknown, textless = false, k
 export function replaceText(tool: string, response: unknown, parts: string[]): unknown {
   const found = extractText(tool, response)
   if (!found.known || found.parts.length !== parts.length) return response
+  // The harness's own line goes back in front of what replaced the rest.
+  if (found.harnessLine !== undefined) parts = [found.harnessLine + (parts[0] ?? ''), ...parts.slice(1)]
   if (typeof response === 'string') return parts[0] ?? response
   if (TEXTLESS.has(tool)) return response
 
@@ -317,7 +377,7 @@ function roleOf(key: string, value: string): Role {
   // markup or prose in `path` was neither cleaned nor counted as read (Codex,
   // reviewing the connectors). An identifier has no space, no markup and no
   // format character; anything else in such a field is read as text.
-  if (OPAQUE_KEYS.has(folded)) return IDENTIFIER.test(value) ? 'opaque' : 'text'
+  if (OPAQUE_KEYS.has(folded)) return (MEDIA_TYPE_KEYS.has(folded) ? MEDIA_TYPE : IDENTIFIER).test(value) ? 'opaque' : 'text'
   if (value.length <= TOKEN_LIMIT && !/\s/u.test(value)) return 'label'
   return 'unknown'
 }
