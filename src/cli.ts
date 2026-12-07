@@ -35,7 +35,7 @@ import { CLAUDE_CODE, CODEX, policyForDialect } from './adapters/claude-code/dia
 import { pairedProbe, recordedRefusal } from './diagnostics/probe.js'
 
 const USAGE =
-  'usage: cordon scan <file|-> [--json] | cordon hook [--harness claude-code|gemini|codex|kimi|deepseek] | cordon mcp [--wait-for-approval-ms N] -- <server command...> | cordon mcp [--wait-for-approval-ms N] --url URL | cordon mcp serve --socket PATH [--wait-for-approval-ms N] -- <server command...> | cordon mcp connect --socket PATH --owner-uid UID | cordon mcp changes | cordon mcp approve-change <id> | cordon mcp approve -- <server command...> | cordon mcp approve --url URL | cordon doctor [--json] | cordon probe codex [--check ID] | cordon probe codex|claude-code --pair [--check ID [--host-version VERSION]] | cordon init [--profile locked|research|documents|coding|service] [--force] | cordon log [--last N] [--json] | cordon approve [id [--show|--read] [--as name]] | cordon policy check|explain [file] | cordon policy apply <file> [--accept-warnings] [--as name] | cordon audit [dir] [--json|--sarif] [--fail-on high|medium|low]'
+  'usage: cordon scan <file|-> [--json] | cordon hook [--harness claude-code|gemini|codex|kimi|deepseek] | cordon mcp [--wait-for-approval-ms N] -- <server command...> | cordon mcp [--wait-for-approval-ms N] --url URL | cordon mcp serve --socket PATH [--wait-for-approval-ms N] -- <server command...> | cordon mcp connect --socket PATH --owner-uid UID | cordon mcp changes [--show <id>] | cordon mcp approve-change <id> [--read] | cordon mcp approve -- <server command...> | cordon mcp approve --url URL | cordon doctor [--json] | cordon probe codex [--check ID] | cordon probe codex|claude-code --pair [--check ID [--host-version VERSION]] | cordon init [--profile locked|research|documents|coding|service] [--force] | cordon log [--last N] [--json] | cordon approve [id [--show|--read] [--as name]] | cordon policy check|explain [file] | cordon policy apply <file> [--accept-warnings] [--as name] | cordon audit [dir] [--json|--sarif] [--fail-on high|medium|low]'
 
 /**
  * Event parsing depends on the harness, so the harness is named explicitly.
@@ -852,18 +852,32 @@ function pinApprovalEvent(change: PinChange): NotifyEvent {
   }
 }
 
+/** A change in the listing: cut when long, with where the whole of it is. */
+function shortenedChange(change: PinChange): string {
+  const whole = renderPinChange(change, visible)
+  if (whole.length <= MAX_SHOWN_ARGS) return whole
+  return `${whole.slice(0, MAX_SHOWN_ARGS)}… (${whole.length} characters in all)\n` +
+    `    show all of it safely with: cordon mcp changes --show ${change.id}`
+}
+
 function pinReview(args: string[]): number {
-  const [action, id] = args
-  const list = action === 'changes'
-  if (list ? args.length !== 1 : args.length !== 2 || !/^[0-9a-f]{64}$/u.test(id ?? '')) {
-    process.stderr.write('usage: cordon mcp changes | cordon mcp approve-change <id>\n')
+  const [action, ...rest] = args
+  const one = action === 'changes' && rest[0] === '--show'
+  const id = one ? (rest[1] ?? '') : (rest[0] ?? '')
+  const validId = /^[0-9a-f]{64}$/u.test(id)
+  const list = action === 'changes' && rest.length === 0
+  const show = one && rest.length === 2 && validId
+  const read = rest.length === 2 && rest[1] === '--read'
+  const approve = action === 'approve-change' && validId && (rest.length === 1 || read)
+  if (!list && !show && !approve) {
+    process.stderr.write('usage: cordon mcp changes | cordon mcp changes --show <id> | cordon mcp approve-change <id> [--read]\n')
     return 2
   }
   const store = new PinStore(cordonHome())
   try {
     if (list) {
       const changes = store.changes()
-      for (const change of changes) process.stdout.write(renderPinChange(change, visible) + '\n')
+      for (const change of changes) process.stdout.write(shortenedChange(change) + '\n')
       if (!changes.length) process.stdout.write('No pending MCP tool changes.\n')
       return 0
     }
@@ -871,7 +885,23 @@ function pinReview(args: string[]): number {
     // An id that matches nothing is no owner's act, so nothing is written.
     const proposed = store.changes().find((change) => change.id === id) ?? null
     if (proposed === null) {
-      process.stderr.write('No matching approvable change. Run cordon mcp changes for the current declarations.\n')
+      process.stderr.write(`No matching ${show ? 'change' : 'approvable change'}. Run cordon mcp changes for the current declarations.\n`)
+      return 1
+    }
+    if (show) {
+      process.stdout.write(renderPinChange(proposed, visible) + '\n')
+      return 0
+    }
+    // The reason `cordon approve` has its limit: text pushed past the end of
+    // a terminal is text the owner never saw, and nothing here can be
+    // approved unread. --read says the whole of it was looked at.
+    const whole = renderPinChange(proposed, visible)
+    if (whole.length > MAX_SHOWN_ARGS && !read) {
+      process.stderr.write(
+        `the change runs to ${whole.length} characters, more than a terminal shows\n` +
+          `show all of it safely with: cordon mcp changes --show ${id}\n` +
+          `then approve with: cordon mcp approve-change ${id} --read\n`,
+      )
       return 1
     }
     // No record, no approval, as for `cordon approve`: the line goes down

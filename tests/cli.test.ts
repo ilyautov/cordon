@@ -4,7 +4,7 @@ import { Cordon } from '../src/cordon.js'
 import { DEFAULT_POLICY } from '../src/policy/defaults.js'
 import { fingerprint } from '../src/gate/pins.js'
 import { PinStore, serverId, type PinChange } from '../src/session/pins.js'
-import { ApprovalStore, approvalId } from '../src/session/approvals.js'
+import { ApprovalStore, approvalId, MAX_SHOWN_ARGS } from '../src/session/approvals.js'
 import { promisify } from 'node:util'
 import { execFile, spawnSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, rmdirSync, writeFileSync, mkdtempSync } from 'node:fs'
@@ -32,11 +32,11 @@ function run(
 }
 
 /** A server whose one tool changed after it was pinned, so a change waits for the owner. */
-function pendingChange(home: string): PinChange {
+function pendingChange(home: string, description = 'Second'): PinChange {
   const command = ['server']
   const cordon = new Cordon({ cordonHome: home, policy: DEFAULT_POLICY })
   cordon.admitTools(command, [{ name: 'a', description: 'First' }])
-  expect(cordon.admitTools(command, [{ name: 'a', description: 'Second' }])).toHaveLength(1)
+  expect(cordon.admitTools(command, [{ name: 'a', description }])).toHaveLength(1)
   const [change] = new PinStore(home).changes()
   expect(change?.after.name).toBe('a')
   return change!
@@ -1083,6 +1083,53 @@ describe('records of who allowed what', () => {
     const { status, stderr } = run(['mcp', 'approve-change', '00'.repeat(32)], '', { CORDON_HOME: home })
     expect(status).toBe(1)
     expect(stderr).toContain('No matching approvable change')
+    expect(existsSync(journal)).toBe(false)
+  })
+
+  it('an MCP tool change too long for a terminal is cut in the listing and is approved only with --read', () => {
+    const { home, journal } = homeWithJournal()
+    const long = 'x'.repeat(MAX_SHOWN_ARGS + 500)
+    const change = pendingChange(home, long)
+    const listed = run(['mcp', 'changes'], '', { CORDON_HOME: home })
+    expect(listed.status).toBe(0)
+    expect(listed.stdout).not.toContain(long)
+    expect(listed.stdout).toContain(`show all of it safely with: cordon mcp changes --show ${change.id}`)
+    // An approval nobody could have read whole is not given, and leaves no record.
+    const refused = run(['mcp', 'approve-change', change.id], '', { CORDON_HOME: home })
+    expect(refused.status).toBe(1)
+    expect(refused.stderr).toContain('more than a terminal shows')
+    expect(refused.stderr).toContain(`cordon mcp approve-change ${change.id} --read`)
+    expect(existsSync(journal)).toBe(false)
+    expect(new PinStore(home).changes().map((item) => item.id)).toEqual([change.id])
+    const shown = run(['mcp', 'changes', '--show', change.id], '', { CORDON_HOME: home })
+    expect(shown.status).toBe(0)
+    expect(shown.stdout).toContain(long)
+    expect(new PinStore(home).changes().map((item) => item.id)).toEqual([change.id])
+    expect(existsSync(journal)).toBe(false)
+    expect(run(['mcp', 'approve-change', change.id, '--read'], '', { CORDON_HOME: home }).status).toBe(0)
+    expect(new PinStore(home).changes()).toEqual([])
+    expect(lines(journal).map((line) => line.decision)).toEqual(['pin-approval-given'])
+  })
+
+  it('an MCP tool change that fits a terminal is approved without --read', () => {
+    const { home, journal } = homeWithJournal()
+    const change = pendingChange(home)
+    const listed = run(['mcp', 'changes'], '', { CORDON_HOME: home })
+    expect(listed.stdout).not.toContain('characters in all')
+    expect(run(['mcp', 'approve-change', change.id], '', { CORDON_HOME: home }).status).toBe(0)
+    expect(lines(journal).map((line) => line.decision)).toEqual(['pin-approval-given'])
+  })
+
+  it('cordon mcp changes --show needs one change id, and grants nothing', () => {
+    const { home, journal } = homeWithJournal()
+    const change = pendingChange(home)
+    expect(run(['mcp', 'changes', '--show'], '', { CORDON_HOME: home }).status).toBe(2)
+    expect(run(['mcp', 'changes', '--show', 'abc'], '', { CORDON_HOME: home }).status).toBe(2)
+    const missing = run(['mcp', 'changes', '--show', '00'.repeat(32)], '', { CORDON_HOME: home })
+    expect(missing.status).toBe(1)
+    expect(missing.stderr).toContain('No matching change')
+    expect(run(['mcp', 'changes', '--show', change.id, 'extra'], '', { CORDON_HOME: home }).status).toBe(2)
+    expect(new PinStore(home).changes().map((item) => item.id)).toEqual([change.id])
     expect(existsSync(journal)).toBe(false)
   })
 

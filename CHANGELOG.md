@@ -8,6 +8,8 @@ The MCP gateway can connect to a public Streamable HTTP endpoint with `cordon mc
 
 Set `credentials.outbound` to `deny` to refuse tool calls containing a recognized credential, including a key pasted by the user. The denial cannot be approved. The default `review` keeps the previous behavior. See [outbound credentials](docs/install.md#a-credential-leaving-the-machine).
 
+`cordon mcp changes` cuts a tool change at 4000 characters, and `cordon mcp approve-change <id>` refuses a change that long until the owner has seen all of it with `cordon mcp changes --show <id>` and approves with `--read`. It is the limit `cordon approve` already had. The pin review printed a whole declaration, however long.
+
 ## [0.16.0] - 2026-12-07
 
 ### Added
