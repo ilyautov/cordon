@@ -37,7 +37,7 @@ On 23 Nov 2026, Codex CLI 0.166.0 completed local reviews using Cordon at `a801f
 | The PR moved from `target` to `alternate` at the same base SHA | Refuse | The owner CLI returned `snapshot-changed` with both commit SHAs unchanged. | [Lab PR 4](https://github.com/ilyautov/cordon-app42-lab-20261123-f9f48e/pull/4) |
 | A branch rule began requiring review-thread resolution while the head, base SHA and destination stayed fixed | Refuse | The owner CLI reported `GitHub branch protection changed since review`. | [Lab PR 5](https://github.com/ilyautov/cordon-app42-lab-20261123-f9f48e/pull/5) |
 
-The four refusals occurred before a merge request was sent. All four approvals remained unspent and the PRs stayed open. See the [guarded merge setup](pr-owner-actions-draft.md#guarded-merge) for what GitHub enforces during the request.
+The four refusals occurred before a merge request was sent. All four approvals remained unspent and the PRs stayed open. See the [guarded merge setup](pr-owner-actions.md#guarded-merge) for what GitHub enforces during the request.
 
 ## Check an installed version
 
