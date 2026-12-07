@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follo
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-07
+
 The MCP gateway can connect to a public Streamable HTTP endpoint with `cordon mcp --url URL`. Remote tools go through discovery, per-tool pin review and the call policy. Each endpoint has its own pins. The gateway accepts JSON and SSE replies and stops on an interrupted call without replaying it. See [HTTP configuration and protocol limits](docs/install-mcp.md#remote-streamable-http-endpoints).
 
 Set `credentials.outbound` to `deny` to refuse tool calls containing a recognized credential, including a key pasted by the user. The denial cannot be approved. The default `review` keeps the previous behavior. See [outbound credentials](docs/install.md#a-credential-leaving-the-machine).
@@ -35,6 +37,8 @@ Both READMEs name the platforms: Linux and macOS are tested on Node 22 and 24, a
 The install skill, the one the ClawHub workflow publishes, matches the README again. It quoted attack success falling from 79% to 7% where the README and the report say from 56% to 10%. It said the MCP gateway and the LangChain middleware had not been run live, though [live runs of both](docs/live-run.md) had been recorded in September. It described four of the nine things Cordon keeps on disk. The skill now points at the pages that are kept current, the harness table, the compatibility matrix, the list of what Cordon is not and the [table of what it keeps](PRIVACY_POLICY.md#what-is-written-to-disk), and keeps its caution that no live run of Gemini CLI is recorded.
 
 The [compatibility matrix](docs/compatibility.md#hosts-with-no-run-recorded-on-their-current-version) names the hosts with no run recorded on the version in use: Gemini CLI, the LangChain middleware on langchain 1.6.10, and Claude Code later than 2.1.282. The newest successful Claude Code runs are from 26 September 2026. Until a dated run says what the host did, a guide for one of these describes what the adapter was built to do.
+
+Four things a review left open stay open, and are written down rather than fixed. The pin file is still read and fingerprinted on every call. Measured on 7 December, that costs about 0.2 ms with 5 pinned tools and 1.7 ms with 60 tools of 20 fields; for scale, a whole PreToolUse hook takes 58 ms at p95 on the reference machine ([enterprise.md](docs/enterprise.md#latency)). A tool-list change delivered to a running gateway still holds the cached tools of that server until the host lists them again. The gateway answers the host's requests and makes none of its own, so a fresh session is the way back ([install-mcp.md](docs/install-mcp.md#review-a-tool-change)). The pin writer lock has never run on Windows, and both READMEs say that Windows is not tested. Percent-encoding inside a link is still not decoded: a sentence encoded byte by byte is flagged in plain text and not inside a link, and the `encoded` finding reports and never gates, so the gap costs a flag and allows nothing.
 
 ## [0.16.0] - 2026-12-07
 
