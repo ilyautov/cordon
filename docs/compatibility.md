@@ -25,6 +25,16 @@ Each row describes one host version, setup and observed effect. The linked recor
 
 The stock `coding` profile refused the undeclared Codex spawn tool. The delegated checks used a disposable policy that declared spawn and wait, and saved sessions so Codex could load the parent rollout. Before the exact-destination fix, the exposure rule also held the ordinary write with its path listed in `destinations`. For a delegated check, retain the parent dispatch, child tool trace, matching hook event and final file state. A refusal to spawn leaves the child calls untested.
 
+### Hosts with no run recorded on their current version
+
+A row above records what one run showed. These have no run on the version in use, and nothing in their guides should be read as one:
+
+- **Gemini CLI.** No live run of the extension is recorded. The adapter is covered by the test suite, and [live-run.md](live-run.md#what-this-run-does-not-say) says of its Claude Code run that nothing in it transfers to Gemini CLI.
+- **The LangChain middleware on langchain 1.6.10.** The one live run, on 26 September 2026, was on 1.5.12 ([record](live-run.md#the-langchain-middleware-on-a-live-agent)). The lockfile moved to 1.6.10 on 7 December 2026.
+- **Claude Code later than 2.1.282.** The newest successful runs are on 2.1.282, on 26 September 2026: [the memory ledger](live-run.md#the-memory-ledger-on-a-live-claude-code) and the [managed settings check](enterprise.md). The paired probe on 2.1.323, above, ended before either write.
+
+A dated record for any of them replaces its line here.
+
 ## GitHub owner merge
 
 On 23 Nov 2026, Codex CLI 0.166.0 completed local reviews using Cordon at `a801f07`. The owner CLI used the completed review receipts for five merge attempts against a disposable GitHub repository. GitHub Actions published the required status on each exact head. A separate GitHub App, scoped to the lab repository and without branch ruleset bypass, performed the merge. The [run record](evidence/guarded-owner-merge-2026-11-23.json) pins the reviewed commits, diff digests, CI runs and ruleset fingerprints.
