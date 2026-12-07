@@ -14,6 +14,8 @@ Set `credentials.outbound` to `deny` to refuse tool calls containing a recognize
 
 Two tests of the pin writer lock released the lock on a timer counted from the start, so a slow gateway or command could reach the lock after it was gone and pass without waiting. Each now releases it when the step before the lock has happened: the owner's journal line, and the server's answer to the tool listing. Both fail when the wait is removed.
 
+CI's self-scan now reads every tracked Markdown file instead of seventeen named ones, so a guide that was never on the list is scanned too. The four files that carry attacks or templates on purpose stay out by name.
+
 ## [0.16.0] - 2026-12-07
 
 ### Added
