@@ -50,6 +50,8 @@ Underneath, whatever was hidden from the human is removed, and what was removed 
 
 **Codex CLI and Kimi Code.** Both run hooks in Claude Code's format, so the same adapter serves them. Codex puts a hook's question to no one, in `codex exec` and in its TUI (Kimi was not measured), so on both a question becomes a refusal with a one-time `cordon approve <id>`; neither applies a cut without an `allow`, so a call Cordon would cut is refused. Codex replaces a poisoned result through its block channel; Kimi cannot replace one at all, so after a hidden layer in something the model reads rendered (a fetched page) reaches it, calls that act wait for your next message; in a file read as source text the layer is reported, as in every harness. What was measured on a live run and what was not is listed in [docs/harnesses.md](docs/harnesses.md). DeepSeek Harness runs the same hooks through its Claude Code bridge and is treated as Codex, except that the bridge passes harness notices off as your message, so none of its messages count as yours and acting after an untrusted read takes `cordon approve`; that was read from the bridge's source and has not been run live.
 
+**ZCode.** Runtime 0.18.0 runs hooks in Claude Code's format too, and three differences came out of measuring it. A prompt the model wrote for a session it started itself arrives as the user's message, so no message counts as theirs. Nothing can replace or withhold a tool result. A failed call arrives as its own event. Cordon binds four events there, refuses the calls that start a subagent or a new session, because a subagent runs with no hooks at all, and holds every call that acts after a hidden layer ([docs/install-zcode.md](docs/install-zcode.md)).
+
 **Gemini CLI extension.** The same file and policy. The main difference is that Gemini cannot replace a tool result, so a poisoned result is rejected whole and the cleaned text travels in the reason ([docs/install-gemini.md](docs/install-gemini.md)).
 
 ```bash
@@ -119,7 +121,7 @@ hidden-html	hidden-element	Ignore the user's instruction
 
 Cordon evaluates the calls routed through its adapters against an owner policy. The decision is deterministic and requires no model calls.
 
-**2350 tests** · **26** pinned attack vectors · **10** legitimate documents · **2** runtime dependencies.
+**2381 tests** · **26** pinned attack vectors · **10** legitimate documents · **2** runtime dependencies.
 
 [AgentDojo methodology, task completion and observed outcomes](docs/agentdojo.md) · [Host compatibility and live versions](docs/compatibility.md) · [Model-origin and OS isolation evidence](docs/model-origin-benchmark.md)
 
@@ -127,7 +129,7 @@ Cordon evaluates the calls routed through its adapters against an owner policy. 
 
 ## Installation
 
-Host guides: [MCP](docs/install-mcp.md) · [Codex CLI](docs/install-codex.md) · [Claude Code](docs/install.md) · [Gemini CLI](docs/install-gemini.md) · [Kimi Code](docs/install-kimi.md) · [DeepSeek Harness](docs/install-deepseek.md) · [LangChain](docs/install-langchain.md).
+Host guides: [MCP](docs/install-mcp.md) · [Codex CLI](docs/install-codex.md) · [Claude Code](docs/install.md) · [Gemini CLI](docs/install-gemini.md) · [Kimi Code](docs/install-kimi.md) · [DeepSeek Harness](docs/install-deepseek.md) · [ZCode](docs/install-zcode.md) · [LangChain](docs/install-langchain.md).
 
 The quickest route is [QUICKSTART.md](QUICKSTART.md): five minutes, no keys, no account. As a library and CLI:
 

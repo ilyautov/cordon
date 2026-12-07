@@ -27,7 +27,7 @@ export type ArgumentRole = 'destination' | 'resource' | 'content' | 'controlled'
 export type PresenceMode = 'interactive' | 'autonomous'
 
 /** Identity supplied by a native hook, separate from the model's tool arguments. */
-export type NativeHost = 'claude-code' | 'codex' | 'kimi' | 'deepseek' | 'gemini-cli'
+export type NativeHost = 'claude-code' | 'codex' | 'kimi' | 'deepseek' | 'gemini-cli' | 'zcode'
 
 export interface ToolCall {
   /** The tool name in the harness's terms. */

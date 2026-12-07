@@ -1,7 +1,7 @@
 import { isAbsolute, sep } from 'node:path'
 import type { EffectClass, ToolCall } from '../../core/types.js'
 import type { Policy } from '../../policy/defaults.js'
-import { CODEX_BUILTIN, DEEPSEEK_BUILTIN, KIMI_BUILTIN } from '../../scope/effects.js'
+import { CODEX_BUILTIN, DEEPSEEK_BUILTIN, KIMI_BUILTIN, ZCODE_BUILTIN } from '../../scope/effects.js'
 import { readPatch } from '../../scope/patch.js'
 
 /**
@@ -17,7 +17,7 @@ import { readPatch } from '../../scope/patch.js'
  * core, so every harness gets the same decision.
  */
 export interface Dialect {
-  name: 'claude-code' | 'codex' | 'kimi' | 'deepseek'
+  name: DialectName
   /**
    * Whether `ask` is put to a human. Where it is not, the question goes
    * through the unattended gate: a refusal naming a one-time approval.
@@ -58,6 +58,13 @@ export interface Dialect {
    */
   resultAlways: boolean
   /**
+   * The field that carries a failed call's message, on a harness that
+   * reports a failure as an event of its own instead of as a result; `null`
+   * where every call arrives as PostToolUse. The text reaches the model the
+   * same way a result does, and an MCP server's error is that server's text.
+   */
+  failureField: 'error' | null
+  /**
    * Built-in tools whose result retells what the model itself wrote, beyond
    * Claude Code's Write, Edit, NotebookEdit and TodoWrite. Read as content,
    * each would mark the session as having read something untrusted. Asked
@@ -70,6 +77,9 @@ export interface Dialect {
   /** The call in the core's terms, or a reason it cannot be read. */
   translate(call: ToolCall, cwd: string | null): ToolCall | { unreadable: string }
 }
+
+/** The harnesses this adapter serves, each with what it does with an answer. */
+export type DialectName = 'claude-code' | 'codex' | 'kimi' | 'deepseek' | 'zcode'
 
 const asIs = (call: ToolCall): ToolCall => call
 
@@ -90,6 +100,7 @@ export const CLAUDE_CODE: Dialect = {
   partialResults: false,
   resultField: 'tool_response',
   resultAlways: false,
+  failureField: null,
   textless: named(),
   builtin: {},
   translate: asIs,
@@ -104,6 +115,7 @@ export const CODEX: Dialect = {
   partialResults: false,
   resultField: 'tool_response',
   resultAlways: true,
+  failureField: null,
   textless: named('apply_patch'),
   builtin: CODEX_BUILTIN,
   translate: (call, cwd) => {
@@ -136,6 +148,7 @@ export const KIMI: Dialect = {
   partialResults: false,
   resultField: 'tool_output',
   resultAlways: true,
+  failureField: null,
   // AskUserQuestion is not here: its result is the human's answer, and
   // reading it as untrusted costs a stricter decision, never a looser one.
   // TaskList retells the model's own tasks and GetGoal the user's objective
@@ -166,10 +179,48 @@ export const DEEPSEEK: Dialect = {
   partialResults: true,
   resultField: 'tool_response',
   resultAlways: true,
+  failureField: null,
   // A command it does not name is read as content: the stricter reading.
   textless: (call) => call.tool === 'write' || call.tool === 'edit'
     || (call.tool === 'str_replace_editor' && typeof call.args.command === 'string' && EDITS.has(call.args.command)),
   builtin: DEEPSEEK_BUILTIN,
+  translate: asIs,
+}
+
+/**
+ * ZCode, runtime 0.18.0. Measured live, headless and in the TUI
+ * (docs/harnesses.md): the tool names and the refusals are Claude Code's.
+ *
+ * No prompt counts as the human's. A session the model starts with
+ * CreateSession sends its first prompt, which the model wrote, as
+ * UserPromptSubmit: the same shape as a human's message and no field that
+ * tells them apart.
+ *
+ * Nothing can replace or withhold a result: a block, `updatedToolOutput` and
+ * even exit 2 all leave the model reading the original, `onError: deny` on
+ * the PostToolUse hook included. So a rendered page is read whole and the
+ * calls that act are held after it.
+ *
+ * A question reaches a human in the TUI: the permission dialog shows the
+ * hook's reason and offers allow, deny and deny with feedback, and an
+ * "always allow" given once does not silence the next question. A headless
+ * `zcode -p` ends the call unexplained there, which is what an autonomous
+ * policy is for.
+ */
+export const ZCODE: Dialect = {
+  name: 'zcode',
+  asks: true,
+  rewrites: true,
+  replaces: 'none',
+  humanPrompts: false,
+  partialResults: false,
+  resultField: 'tool_response',
+  resultAlways: true,
+  // Measured: a failed call arrives as PostToolUseFailure with `error`, and
+  // no PostToolUse follows it.
+  failureField: 'error',
+  textless: named(),
+  builtin: ZCODE_BUILTIN,
   translate: asIs,
 }
 

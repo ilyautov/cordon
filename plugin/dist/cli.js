@@ -7968,7 +7968,7 @@ function sourceLabel(call) {
 import { readlinkSync, realpathSync as realpathSync2 } from "node:fs";
 import { homedir as homedir3 } from "node:os";
 import { basename, dirname as dirname2, isAbsolute as isAbsolute3, join as join2, resolve as resolve2, sep as sep2 } from "node:path";
-var HARNESS_CONFIG = [".claude", ".cursor", ".codex", ".gemini", ".kimi-code", ".kimi", ".dsh", ".config" + sep2 + "cordon"];
+var HARNESS_CONFIG = [".claude", ".cursor", ".codex", ".gemini", ".kimi-code", ".kimi", ".dsh", ".zcode" + sep2 + "cli", ".config" + sep2 + "cordon"];
 var HARNESS_SEGMENTS = HARNESS_CONFIG.map(
   (marker) => marker.split(sep2).map(fold2)
 );
@@ -8189,8 +8189,15 @@ var DEEPSEEK_BUILTIN = {
   str_replace_editor: ["read", "create", "update"],
   bash: ["exec"]
 };
+var ZCODE_BUILTIN = {
+  TodoWrite: ["read"],
+  TaskOutput: ["read"],
+  ReadSession: ["read"],
+  ListSessions: ["read"],
+  WaitSessions: ["read"]
+};
 function builtinEffects(tool) {
-  return declaredFor(BUILTIN, tool) ?? declaredFor(GEMINI_BUILTIN, tool) ?? declaredFor(CODEX_BUILTIN, tool) ?? declaredFor(KIMI_BUILTIN, tool) ?? declaredFor(DEEPSEEK_BUILTIN, tool) ?? null;
+  return declaredFor(BUILTIN, tool) ?? declaredFor(GEMINI_BUILTIN, tool) ?? declaredFor(CODEX_BUILTIN, tool) ?? declaredFor(KIMI_BUILTIN, tool) ?? declaredFor(DEEPSEEK_BUILTIN, tool) ?? declaredFor(ZCODE_BUILTIN, tool) ?? null;
 }
 
 // src/gate/memory.ts
@@ -8207,7 +8214,10 @@ var RULE_DIRS = [
   [".cursor", "rules"],
   [".windsurf", "rules"],
   [".clinerules"],
-  [".github", "instructions"]
+  [".github", "instructions"],
+  // ZCode (runtime 0.18.0): the memory it reloads into every session of a
+  // project, one directory per project under the default storage root.
+  [".zcode", "cli", "memories"]
 ];
 var MEMORY_TOOLS = /* @__PURE__ */ new Set([
   // Gemini CLI: appends a fact to GEMINI.md under the user's home.
@@ -9022,7 +9032,7 @@ function mentions(command, marker) {
   return false;
 }
 function selfMarkers(cordonHome2) {
-  return [cordonHome2, ".cordon", ".claude/settings", ".claude/hooks", ".cursor", ".codex", ".gemini", ".kimi", ".dsh"];
+  return [cordonHome2, ".cordon", ".claude/settings", ".claude/hooks", ".cursor", ".codex", ".gemini", ".kimi", ".dsh", ".zcode/cli"];
 }
 function escalate(ctx, rule, reason, source) {
   const kind = ctx.policy.mode === "interactive" ? "ask" : "deny";
@@ -9149,6 +9159,9 @@ function nativeFileWrite(host, tool) {
       return tool === "write_file" || tool === "replace";
     case "deepseek":
       return tool === "write" || tool === "edit";
+    // ZCode names its file tools as Claude Code does (docs/harnesses.md).
+    case "zcode":
+      return tool === "Write" || tool === "Edit";
     default:
       return false;
   }
@@ -15042,7 +15055,10 @@ var TEXT_KEYS = /* @__PURE__ */ new Set([
   "instructions",
   "body",
   "error",
-  "data"
+  "data",
+  // The HTTP status line (`Not Found`), as ZCode's WebFetch and OpenCode's
+  // webfetch report it. Read as text: it is a string the source chose.
+  "statustext"
 ]);
 var LABEL_KEYS = /* @__PURE__ */ new Set([
   "title",
@@ -15053,6 +15069,8 @@ var LABEL_KEYS = /* @__PURE__ */ new Set([
   "activeform",
   "code"
 ]);
+var MEDIA_TYPE_KEYS = /* @__PURE__ */ new Set(["mimetype", "mediatype", "contenttype"]);
+var MEDIA_TYPE = /^[\w.+-]+\/[\w.+-]+(?:\s*;\s*[\w.+-]+(?:=[\w.+-]+)?)*$/u;
 var LINK_KEYS = /* @__PURE__ */ new Set(["uri", "url", "urls", "contenturl", "href", "link", "links"]);
 var OPAQUE_KEYS = /* @__PURE__ */ new Set([
   "type",
@@ -15081,6 +15099,7 @@ var OPAQUE_KEYS = /* @__PURE__ */ new Set([
   "requestid",
   "mimetype",
   "mediatype",
+  "contenttype",
   "encoding",
   "language",
   "lang",
@@ -15134,7 +15153,7 @@ var STRUCTURAL_VALUES = /* @__PURE__ */ new Set([
 function inertOpaque(key, value) {
   const folded = fold(key);
   if (value === "" || /^-?\d+(?:\.\d+)?$/u.test(value) || STRUCTURAL_VALUES.has(value.toLowerCase())) return true;
-  if (folded === "mimetype" || folded === "mediatype") return /^[\w.+-]+\/[\w.+-]+$/u.test(value);
+  if (MEDIA_TYPE_KEYS.has(folded)) return MEDIA_TYPE.test(value);
   if (folded === "sha" || folded === "hash") return /^[a-f0-9]{32,128}$/iu.test(value);
   if (folded === "timestamp" || folded === "date") return /^\d{4}-\d{2}-\d{2}(?:T[\d:.+-]+Z?)?$/u.test(value);
   if (folded === "version") return /^v?\d+(?:\.\d+)*(?:[-+][\w.-]+)?$/u.test(value);
@@ -15238,7 +15257,7 @@ function roleOf2(key, value) {
   const folded = fold(key);
   if (TEXT_KEYS.has(folded)) return "text";
   if (LABEL_KEYS.has(folded)) return "label";
-  if (OPAQUE_KEYS.has(folded)) return IDENTIFIER.test(value) ? "opaque" : "text";
+  if (OPAQUE_KEYS.has(folded)) return (MEDIA_TYPE_KEYS.has(folded) ? MEDIA_TYPE : IDENTIFIER).test(value) ? "opaque" : "text";
   if (value.length <= TOKEN_LIMIT && !/\s/u.test(value)) return "label";
   return "unknown";
 }
@@ -15266,6 +15285,7 @@ var CLAUDE_CODE = {
   partialResults: false,
   resultField: "tool_response",
   resultAlways: false,
+  failureField: null,
   textless: named(),
   builtin: {},
   translate: asIs
@@ -15279,6 +15299,7 @@ var CODEX = {
   partialResults: false,
   resultField: "tool_response",
   resultAlways: true,
+  failureField: null,
   textless: named("apply_patch"),
   builtin: CODEX_BUILTIN,
   translate: (call, cwd) => {
@@ -15302,6 +15323,7 @@ var KIMI = {
   partialResults: false,
   resultField: "tool_output",
   resultAlways: true,
+  failureField: null,
   // AskUserQuestion is not here: its result is the human's answer, and
   // reading it as untrusted costs a stricter decision, never a looser one.
   // TaskList retells the model's own tasks and GetGoal the user's objective
@@ -15324,9 +15346,26 @@ var DEEPSEEK = {
   partialResults: true,
   resultField: "tool_response",
   resultAlways: true,
+  failureField: null,
   // A command it does not name is read as content: the stricter reading.
   textless: (call) => call.tool === "write" || call.tool === "edit" || call.tool === "str_replace_editor" && typeof call.args.command === "string" && EDITS.has(call.args.command),
   builtin: DEEPSEEK_BUILTIN,
+  translate: asIs
+};
+var ZCODE = {
+  name: "zcode",
+  asks: true,
+  rewrites: true,
+  replaces: "none",
+  humanPrompts: false,
+  partialResults: false,
+  resultField: "tool_response",
+  resultAlways: true,
+  // Measured: a failed call arrives as PostToolUseFailure with `error`, and
+  // no PostToolUse follows it.
+  failureField: "error",
+  textless: named(),
+  builtin: ZCODE_BUILTIN,
   translate: asIs
 };
 function policyForDialect(policy, dialect) {
@@ -15361,7 +15400,8 @@ function parseEvent(stdin, dialect = CLAUDE_CODE) {
     }
     return { kind: "MessageDisplay", sessionId, messageId, final: field(raw, "final") === true, delta };
   }
-  if (name === "PreToolUse" || name === "PostToolUse") {
+  const failed = name === "PostToolUseFailure" && dialect.failureField !== null;
+  if (name === "PreToolUse" || name === "PostToolUse" || failed) {
     const toolName = field(raw, "tool_name");
     const tool = typeof toolName === "string" ? toolName : "";
     const input = field(raw, "tool_input");
@@ -15374,16 +15414,17 @@ function parseEvent(stdin, dialect = CLAUDE_CODE) {
       if ("unreadable" in call) return { kind: "unparsable", sessionId, reason: call.unreadable };
       return { kind: "PreToolUse", sessionId, call };
     }
+    const resultField = failed && dialect.failureField !== null ? dialect.failureField : dialect.resultField;
     return {
       kind: "PostToolUse",
       sessionId,
       call: { tool, args: isRecord(input) ? input : {} },
-      response: field(raw, dialect.resultField),
+      response: field(raw, resultField),
       // No result field is not an empty result: a harness that renamed it
       // would turn off every result check while the install looked green
       // (Kimi, reviewing the connectors). The handler answers it as a result
       // it could not read.
-      ...dialect.resultAlways && !Object.hasOwn(raw, dialect.resultField) ? { missing: true } : {}
+      ...dialect.resultAlways && !Object.hasOwn(raw, resultField) ? { missing: true } : {}
     };
   }
   return { kind: "ignored", sessionId };
@@ -15974,6 +16015,11 @@ function runHook4(stdin, home = cordonHome()) {
 // src/adapters/deepseek/main.ts
 function runHook5(stdin, home = cordonHome()) {
   return runHook(stdin, home, DEEPSEEK);
+}
+
+// src/adapters/zcode/main.ts
+function runHook6(stdin, home = cordonHome()) {
+  return runHook(stdin, home, ZCODE);
 }
 
 // src/adapters/mcp/jsonrpc.ts
@@ -18195,13 +18241,14 @@ function pairedProbe(harness, id, start, events2, policyAtCheck, reportedHostVer
 }
 
 // src/cli.ts
-var USAGE = "usage: cordon scan <file|-> [--json] | cordon hook [--harness claude-code|gemini|codex|kimi|deepseek] | cordon mcp [--wait-for-approval-ms N] -- <server command...> | cordon mcp [--wait-for-approval-ms N] --url URL | cordon mcp serve --socket PATH [--wait-for-approval-ms N] -- <server command...> | cordon mcp connect --socket PATH --owner-uid UID | cordon mcp changes [--show <id>] | cordon mcp approve-change <id> [--read] | cordon mcp approve -- <server command...> | cordon mcp approve --url URL | cordon doctor [--json] | cordon probe codex [--check ID] | cordon probe codex|claude-code --pair [--check ID [--host-version VERSION]] | cordon init [--profile locked|research|documents|coding|service] [--force] | cordon log [--last N] [--json] | cordon approve [id [--show|--read] [--as name]] | cordon policy check|explain [file] | cordon policy apply <file> [--accept-warnings] [--as name] | cordon audit [dir] [--json|--sarif] [--fail-on high|medium|low]";
+var USAGE = "usage: cordon scan <file|-> [--json] | cordon hook [--harness claude-code|gemini|codex|kimi|deepseek|zcode] | cordon mcp [--wait-for-approval-ms N] -- <server command...> | cordon mcp [--wait-for-approval-ms N] --url URL | cordon mcp serve --socket PATH [--wait-for-approval-ms N] -- <server command...> | cordon mcp connect --socket PATH --owner-uid UID | cordon mcp changes [--show <id>] | cordon mcp approve-change <id> [--read] | cordon mcp approve -- <server command...> | cordon mcp approve --url URL | cordon doctor [--json] | cordon probe codex [--check ID] | cordon probe codex|claude-code|zcode --pair [--check ID [--host-version VERSION]] | cordon init [--profile locked|research|documents|coding|service] [--force] | cordon log [--last N] [--json] | cordon approve [id [--show|--read] [--as name]] | cordon policy check|explain [file] | cordon policy apply <file> [--accept-warnings] [--as name] | cordon audit [dir] [--json|--sarif] [--fail-on high|medium|low]";
 var HARNESSES = /* @__PURE__ */ new Map([
   ["claude-code", runHook],
   ["gemini", runHook2],
   ["codex", runHook3],
   ["kimi", runHook4],
-  ["deepseek", runHook5]
+  ["deepseek", runHook5],
+  ["zcode", runHook6]
 ]);
 function readInput(path) {
   if (!path || path === "-") return readFileSync7(0, "utf8");
@@ -18300,6 +18347,20 @@ var HARNESS_LIMITS = [
       "the bridge logs a hook's message to you and shows it to no one: what Cordon reports rather than cuts is only in the journal (cordon log)",
       "the bridge hands the hook only the text blocks of a result; anything else in it reaches the model unscanned",
       "a hook that crashes or fails to start lets the call through, and the bridge waits ten minutes for one that hangs unless the config sets a timeout"
+    ]
+  },
+  // Measured live on ZCode runtime 0.18.0 (docs/harnesses.md).
+  {
+    name: "zcode",
+    limits: [
+      "no message counts as yours: a session the model starts sends its first prompt as your message, and nothing tells them apart, so nothing you write names a destination, and after an untrusted read every call that acts is refused for the rest of the session",
+      "the runtime cannot replace or withhold a tool result: a hidden layer in something read rendered (a fetched page) reaches the model, and calls that act are held; in a file read as source text it is reported",
+      "a message Cordon writes to you is shown to no one: what it reports rather than cuts is only in the journal (cordon log)",
+      "a subagent (Agent) runs with no hooks at all, so its calls are never seen: it is refused, and approving it opens that gap",
+      "a headless run (zcode -p) puts a question to no one: use an autonomous policy there",
+      "a hook that crashes or hangs lets the call through unless it is registered with onError: deny; an output the runtime cannot validate passes even then",
+      "a failed call arrives as its own event, PostToolUseFailure: bind the hook to it too, or an MCP server's error text reaches the model unread",
+      "one invalid value in the settings file turns off every hook in the file, and nothing says so"
     ]
   }
 ];
@@ -18978,7 +19039,7 @@ ${USAGE}
   }
   const output = run(stdin);
   process.stdout.write(output + "\n");
-  if (named2 !== "claude-code" && named2 !== "codex" && named2 !== "deepseek") return 0;
+  if (named2 !== "claude-code" && named2 !== "codex" && named2 !== "deepseek" && named2 !== "zcode") return 0;
   const exit = exitFor(output);
   if (exit.stderr !== "") process.stderr.write(exit.stderr + "\n");
   return exit.code;
@@ -19318,15 +19379,15 @@ function probe(args) {
   const start = options.length === 0;
   const versioned = pair && options.length === 4 && versionFlag === "--host-version" && typeof hostVersion === "string" && /^[a-zA-Z0-9][a-zA-Z0-9.+ _()-]{0,79}$/u.test(hostVersion);
   const check = (options.length === 2 || versioned) && flag === "--check" && /^[a-f0-9]{32}$/u.test(supplied ?? "");
-  if (harness !== "codex" && !(pair && harness === "claude-code") || !start && !check) {
-    process.stderr.write("usage: cordon probe codex [--check ID] | cordon probe codex|claude-code --pair [--check ID [--host-version VERSION]]\n");
+  if (harness !== "codex" && !(pair && (harness === "claude-code" || harness === "zcode")) || !start && !check) {
+    process.stderr.write("usage: cordon probe codex [--check ID] | cordon probe codex|claude-code|zcode --pair [--check ID [--host-version VERSION]]\n");
     return 2;
   }
   const journal = readJournal("cordon probe");
   if (journal === null) return 1;
   const id = supplied ?? randomBytes7(16).toString("hex");
   if (pair) {
-    const effective = policyForDialect(journal.policy, harness === "codex" ? CODEX : CLAUDE_CODE);
+    const effective = policyForDialect(journal.policy, harness === "codex" ? CODEX : harness === "zcode" ? ZCODE : CLAUDE_CODE);
     return pairedProbe(harness, id, start, journal.events, policyHash(effective), hostVersion ?? null);
   }
   const path = join17(`cordon-probe-${id}`, ".codex", "marker.txt");

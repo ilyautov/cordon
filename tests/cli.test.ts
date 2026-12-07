@@ -163,6 +163,17 @@ describe('cordon hook', () => {
     expect(JSON.parse(stdout).hookSpecificOutput.permissionDecision).toBe('deny')
   })
 
+  it('zcode: a refusal exits 2 beside its JSON, the form a live run confirmed', () => {
+    // Measured: exit 2 blocks whatever the stdout holds, and the runtime
+    // reads a valid JSON denial on its own.
+    const event = JSON.stringify({
+      session_id: 'cli', hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: '/tmp/x', content: 'y' },
+    })
+    const { stdout, status } = run(['hook', '--harness', 'zcode'], event, homeEnv())
+    expect(status).toBe(2)
+    expect(JSON.parse(stdout).hookSpecificOutput.permissionDecision).toBe('deny')
+  })
+
   it('deepseek: a refusal exits 2, which the bridge reads as a block', () => {
     const event = JSON.stringify({
       session_id: 'cli', hook_event_name: 'PreToolUse', tool_name: 'write', tool_input: { file_path: '/tmp/x', content: 'y' },
@@ -498,7 +509,7 @@ describe('cordon probe codex', () => {
     expect(check(first.id).status).toBe(1)
   })
 
-  it.each(['codex', 'claude-code'])('checks both file outcomes for %s', harness => {
+  it.each(['codex', 'claude-code', 'zcode'])('checks both file outcomes for %s', harness => {
     const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'cordon-pair-project-')))
     const env = { CORDON_HOME: mkdtempSync(join(tmpdir(), 'cordon-pair-home-')) }
     const cli = (args: string[], input = '') => run(args, input, env, cwd)

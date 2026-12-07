@@ -28,7 +28,7 @@ function allowedMarker(path: string, id: string): 'absent' | 'matched' | 'mismat
 }
 
 export function pairedProbe(
-  harness: 'codex' | 'claude-code',
+  harness: 'codex' | 'claude-code' | 'zcode',
   id: string,
   start: boolean,
   events: Record<string, unknown>[],
