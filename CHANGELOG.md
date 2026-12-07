@@ -10,6 +10,8 @@ Set `credentials.outbound` to `deny` to refuse tool calls containing a recognize
 
 `cordon mcp changes` cuts a tool change at 4000 characters, and `cordon mcp approve-change <id>` refuses a change that long until the owner has seen all of it with `cordon mcp changes --show <id>` and approves with `--read`. It is the limit `cordon approve` already had. The pin review printed a whole declaration, however long.
 
+`cordon doctor` names an MCP pin writer lock it finds and for how long it has been there. One that stays stops every gateway and owner command under that home with "MCP pins are busy". Doctor reports it and leaves it: removing a lock is the owner's act, as before.
+
 ## [0.16.0] - 2026-12-07
 
 ### Added

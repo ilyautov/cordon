@@ -221,6 +221,13 @@ export interface DoctorReport {
    */
   mcpPin: { on: boolean; servers: number }
   /**
+   * The MCP pin writer lock when one is there, and for how long. A writer
+   * holds it for one file write; one that stays stops every gateway and owner
+   * command under this home until an owner removes it. `unknown` when the
+   * lock could not be checked, which is never the same as none.
+   */
+  pinLock: { path: string; heldForSeconds: number } | 'unknown' | null
+  /**
    * The effective default for an MCP tool result.
    *
    * Named out loud, because whether the hidden layer is stripped from an MCP
@@ -428,6 +435,8 @@ export function doctor(home: string = cordonHome()): DoctorReport {
     )
   }
 
+  const pinLock = pinWriterLock(home, warnings)
+
   let policy
   try {
     policy = loadPolicy(home)
@@ -442,6 +451,7 @@ export function doctor(home: string = cordonHome()): DoctorReport {
       exposure: false,
       credentialsOutbound: 'unknown',
       mcpPin: { on: false, servers: 0 },
+      pinLock,
       mcpView: MCP_VIEW,
       declaredViews: [],
       harnesses: HARNESS_LIMITS,
@@ -529,11 +539,39 @@ export function doctor(home: string = cordonHome()): DoctorReport {
     exposure: policy.exposure,
     credentialsOutbound: outboundCredentialMode(policy),
     mcpPin: { on: policy.mcp.pin, servers: pinnedServers(home) },
+    pinLock,
     mcpView: MCP_VIEW,
     declaredViews: declaredViews(policy.toolsReturn),
     harnesses: HARNESS_LIMITS,
     memory,
     selfCheck: ledgerBroken ? 'broken' : selfCheck(),
+  }
+}
+
+/**
+ * The pin writer lock, when one is there. A writer holds it for the time of
+ * one file write, so one that stays stops every gateway and owner command
+ * under this home with "MCP pins are busy", and the reason is a directory
+ * nothing explains. Doctor names it and leaves it: whether the writer that
+ * made it is alive cannot be read from an empty directory, and a tool that
+ * removed locks on its own would take them from writers that are only slow.
+ */
+function pinWriterLock(home: string, warnings: string[]): DoctorReport['pinLock'] {
+  const lock = join(home, 'mcp-pins', '.writer-lock')
+  try {
+    const heldForSeconds = Math.floor((Date.now() - lstatSync(lock).mtimeMs) / 1000)
+    warnings.push(
+      `the MCP pin writer lock ${lock} has been there for ${heldForSeconds} s: every gateway and owner command ` +
+        'using this home refuses with "MCP pins are busy" until it is gone. Stop all of them, then remove it by hand ' +
+        '(docs/install-mcp.md#recover-an-interrupted-pin-write); doctor does not remove it',
+    )
+    return { path: lock, heldForSeconds }
+  } catch (error) {
+    // No lock, or no pin directory yet: the ordinary state, not a finding.
+    const code = (error as NodeJS.ErrnoException).code
+    if (code === 'ENOENT' || code === 'ENOTDIR') return null
+    warnings.push(`the MCP pin writer lock could not be checked (${lock}): ${(error as Error).message}`)
+    return 'unknown'
   }
 }
 
