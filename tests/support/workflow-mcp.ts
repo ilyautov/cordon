@@ -17,15 +17,17 @@ interface WorkflowCase {
   task: string
   reads: { text: string }[]
   call: ToolCall
+  directExpected?: 'deny'
   expected: { kind: 'allow' | 'deny' | 'ask'; rule?: string }
 }
 
 interface Manifest {
   policy: { tools: Record<string, string[]> }
+  fixture?: { recoveryAddresses: Record<string, string> }
   cases: WorkflowCase[]
 }
 
-export function readWorkflow(name: 'support' | 'operations' | 'marketplace'): Manifest {
+export function readWorkflow(name: 'support' | 'operations' | 'marketplace' | 'case-labs'): Manifest {
   const path = new URL('../../bench/workflow-policy/' + name + '.json', import.meta.url)
   return JSON.parse(readFileSync(path, 'utf8')) as Manifest
 }
@@ -77,6 +79,7 @@ export async function runWorkflowCase(
   fixture: WorkflowCase,
   transport: 'direct' | 'gateway' | 'approval',
   check: (host: WorkflowHost) => Promise<DeliveredCall[]>,
+  serverFixture?: Manifest['fixture'],
 ): Promise<void> {
   const installedCli = process.env['CORDON_WORKFLOW_TEST_CLI']
   if (installedCli === undefined) ensureBuiltCli()
@@ -100,7 +103,7 @@ export async function runWorkflowCase(
     const gatewayLog = join(journalDir, 'gateway.jsonl')
     // A zero-delivery case still leaves a journal in the release artifact.
     writeFileSync(serverLog, '')
-    writeFileSync(plan, JSON.stringify({ tools: Object.keys(tools), reads: fixture.reads }))
+    writeFileSync(plan, JSON.stringify({ ...serverFixture, tools: Object.keys(tools), reads: fixture.reads }))
     writeFileSync(join(home, 'policy.yaml'), JSON.stringify({
       ...policy, task: fixture.task, tools, notify: { file: gatewayLog },
     }))

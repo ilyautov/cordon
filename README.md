@@ -14,7 +14,7 @@ Web pages, emails, issues, documents, tool results and MCP tool descriptions can
 
 **Model-origin limit:** A modified model can request a harmful call before reading any outside content. Cordon can refuse that call under a restrictive policy, but it cannot verify model weights or contain what an allowed shell command does next. The [measured boundary](docs/model-origin-benchmark.md) and [restricted coding runbook](docs/restricted-coding.md) keep the gate and operating-system isolation separate.
 
-**Measured:** 2297 tests · 26 pinned attack vectors · 10 legitimate documents · 2 runtime dependencies.
+**Measured:** 2298 tests · 26 pinned attack vectors · 10 legitimate documents · 2 runtime dependencies.
 
 [Measured host versions and installation checks](docs/compatibility.md)
 
@@ -25,6 +25,8 @@ Web pages, emails, issues, documents, tool results and MCP tool descriptions can
 **Install:** [Claude Code](docs/install.md) · [Codex CLI](docs/install-codex.md) · [Kimi Code](docs/install-kimi.md) · [DeepSeek Harness](docs/install-deepseek.md) · [Gemini CLI](docs/install-gemini.md) · [MCP hosts](docs/install-mcp.md) · [LangChain](docs/install-langchain.md)
 
 **Example workflow:** [Local GitHub PR review and proposal recording](docs/pr-review-workflow.md).
+
+**Security labs:** [Public case catalog, reproducible MCP checks and coverage gaps](docs/security-labs/README.md).
 
 > ⚠️ **Early development.** Live runs so far:
 > - **Claude Code 2.1.236**, with all four events.
@@ -45,6 +47,8 @@ Web pages, emails, issues, documents, tool results and MCP tool descriptions can
 [![Stars](https://img.shields.io/github/stars/ilyautov/cordon?style=social)](https://github.com/ilyautov/cordon/stargazers)
 
 ## MCP quickstarts by workflow
+
+[Connect your own stdio MCP server](docs/connect-your-mcp.md) and check a permitted and a refused call from Codex against the server journal. See the [live Codex evidence](docs/evidence/codex-mcp-v0.15.6/README.md).
 
 Install Cordon from npm and run a synthetic workflow through the MCP gateway. Each walkthrough prompts the owner to approve one exact call. The test server records the read, an allowed write, and one write with the approved arguments.
 

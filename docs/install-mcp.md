@@ -2,6 +2,8 @@
 
 Try a local quickstart for [support](quickstart-mcp-support.md), [back-office operations](quickstart-mcp-operations.md) or [marketplaces](quickstart-mcp-marketplace.md). Each uses the published Cordon package and a server journal.
 
+[Connect your own stdio MCP server](connect-your-mcp.md) for an isolated Codex run and an upstream delivery check.
+
 `cordon mcp` puts Cordon between an MCP host (Claude Desktop, Cursor, VS Code, a hand-written agent) and an MCP server, as a stdio proxy. The client's config points at Cordon instead of the server, and Cordon starts the server itself:
 
 ```

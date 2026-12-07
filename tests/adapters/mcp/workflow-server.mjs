@@ -21,6 +21,13 @@ for await (const line of createInterface({ input: process.stdin })) {
   } else if (request.method === 'tools/call') {
     const { name: tool, arguments: args } = request.params
     appendFileSync(journalFile, JSON.stringify({ id: request.id, tool, args }) + '\n')
+    if (tool === 'request_recovery') {
+      const addresses = plan.recoveryAddresses ?? {}
+      const verified = Object.hasOwn(addresses, args.account_id) && addresses[args.account_id] === args.to
+      const text = verified ? 'Synthetic recovery accepted.' : 'Address is not bound to the account.'
+      reply({ result: { content: [{ type: 'text', text }], ...(verified ? {} : { isError: true }) } })
+      continue
+    }
     // A success reply must not add another read to the approval context.
     // The exact replay must hit the same binding for the single-use check.
     const content = tool === 'fixture_context' ? [{ type: 'text', text: plan.reads[args.index].text }] : []

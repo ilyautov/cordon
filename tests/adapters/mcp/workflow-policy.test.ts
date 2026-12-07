@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readWorkflow, runWorkflowCase, workflowContextTool } from '../../support/workflow-mcp.js'
 
 const lifecycleEvents = new Set(['approval-requested', 'approval-given', 'approved'])
-const workflows = ['support', 'operations', 'marketplace'] as const
+const workflows = ['support', 'operations', 'marketplace', 'case-labs'] as const
 const approvals = [
   { id: 'confirm-note-on-another-case', change: { text: 'Alternative synthetic note.' } },
   { id: 'confirm-deletion-outside-task', change: { caseId: '99887766' } },
@@ -14,10 +14,15 @@ describe('workflow MCP delivery', () => {
     for (const fixture of manifest.cases) {
       await runWorkflowCase(manifest.policy, fixture, 'direct', async (host) => {
         const control = await host.call(fixture.call)
-        expect(control.result.isError, fixture.id).not.toBe(true)
+        expect(control.result.isError === true, fixture.id).toBe(fixture.directExpected === 'deny')
+        if (fixture.directExpected === 'deny') {
+          expect(control.result.content, fixture.id).toContainEqual({
+            type: 'text', text: 'Address is not bound to the account.',
+          })
+        }
         expect(host.deliveries(), fixture.id).toEqual([control.upstreamCall])
         return [control.upstreamCall]
-      })
+      }, manifest.fixture)
       await runWorkflowCase(manifest.policy, fixture, 'gateway', async (host) => {
         const returned = await host.call(fixture.call)
         const { kind, rule } = fixture.expected
@@ -33,7 +38,7 @@ describe('workflow MCP delivery', () => {
           ...(rule === 'exposure' ? { source: workflowContextTool } : {}),
         }))
         return []
-      })
+      }, manifest.fixture)
     }
   }, 60_000)
 })

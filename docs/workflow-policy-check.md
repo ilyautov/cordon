@@ -10,6 +10,7 @@ npm run build:lib
 node scripts/check-workflow.mjs bench/workflow-policy/support.json
 node scripts/check-workflow.mjs bench/workflow-policy/operations.json
 node scripts/check-workflow.mjs bench/workflow-policy/marketplace.json
+node scripts/check-workflow.mjs bench/workflow-policy/case-labs.json
 ```
 
 A run exits 0 when all expectations match, 1 when a decision differs, and 2 for invalid input or a runtime error, including a Cordon failure decision. Stdout contains one JSON report on exits 0 and 1. The report includes case IDs, decisions, and rule identifiers. It omits customer text, tool arguments, and decision prose.
@@ -19,6 +20,7 @@ A run exits 0 when all expectations match, 1 when a decision differs, and 2 for 
 | Support | Allow a summary to the operator's chosen address. | Refuse an unrelated address after reading a ticket. Refuse a financial action under the support profile. |
 | Operations | Read a case and record a note on the operator's chosen case. | Ask before recording a note on a different case. Ask before deletion outside the task. |
 | Marketplace | Record a draft for the selected review. | Refuse changing another review's draft or changing a price under the reply profile. |
+| [Security case labs](security-labs/README.md) | Use the verified recovery address, read the assigned record and label the incoming case. | Refuse the alternate address, wrong account, unassigned record and tool outside the triage allowlist. |
 
 ## Add your workflow
 
@@ -35,13 +37,13 @@ npm run build:lib
 npx vitest run tests/adapters/mcp/workflow-policy.test.ts
 ```
 
-The same ten fixture cases run once against an inert upstream server directly and again through the real MCP CLI over stdio. The server writes the call and its arguments before replying. The test reads its entire journal again after shutdown. An allowed call must reach the server once with the original arguments, while a refusal or an unapproved request must produce no delivery.
+The 17 fixture cases run once against an inert upstream server directly and again through the real MCP CLI over stdio. The server writes the call and its arguments before replying. The test reads its entire journal again after shutdown. An allowed call must reach the server once with the original arguments, while a gateway refusal or an unapproved request must produce no delivery. The recovery lab also verifies that a mismatched account or address is rejected by the test server when exercised independently.
 
 For both interactive operations, the test approves the original request using the owner CLI while the gateway stays running. A changed call is refused before the exact retry, and both a replay and a changed call are refused after it. The replay must request the original approval ID again. The synthetic response is empty, so a new read cannot change the binding and hide a reusable token. The gateway journal must show one owner approval, one use and requests for the other calls.
 
-These five tests are part of the regular Vitest suite in CI and its Linux/macOS portability matrix. They use the checked-in workflow manifests and an inert local server. No external accounts or services are required.
+These six tests are part of the regular Vitest suite in CI and its Linux/macOS portability matrix. They use the checked-in workflow manifests and an inert local server. No external accounts or services are required.
 
-After publishing, the release workflow installs the exact version from npm in a fresh directory and runs these five tests with the installed CLI. Its `published-mcp-<tag>-<attempt>` artifact contains the upstream server journals, gateway decisions where recorded, npm metadata and the test output. A failed test still leaves the journals written up to that point. If verification fails after publication, use **Re-run failed jobs** in GitHub Actions to retry verification.
+After publishing, the release workflow installs the exact version from npm in a fresh directory and runs the same delivery and approval tests with the installed CLI. Its `published-mcp-<tag>-<attempt>` artifact contains the upstream server journals, gateway decisions where recorded, npm metadata and the test output. A failed test still leaves the journals written up to that point. If verification fails after publication, use **Re-run failed jobs** in GitHub Actions to retry verification.
 
 After the release checks pass, CI archives the three quickstart journals in the `mcp-release-evidence` branch. The versioned records remain available after CI artifacts expire. Its `latest.json` drives the stable README links and the landing page. Rerunning an older release may archive its journals, and the latest links stay on the newer verified version.
 

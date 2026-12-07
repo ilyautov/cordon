@@ -2,6 +2,8 @@
 
 **Using an MCP host?** Choose a quickstart for [support](docs/quickstart-mcp-support.md), [back-office operations](docs/quickstart-mcp-operations.md) or [marketplaces](docs/quickstart-mcp-marketplace.md). Each uses the npm gateway and verifies one-time approval in the server journal.
 
+**Have a local stdio MCP server?** [Connect your own server](docs/connect-your-mcp.md) and check the path from Codex to its upstream journal.
+
 **Evaluating a business workflow?** Use the [offline policy check](docs/workflow-policy-check.md) to compare intended and observed decisions for ordinary and out-of-scope actions.
 
 **Using Codex CLI?** Follow the [Codex quickstart](docs/quickstart-codex.md) to install Cordon, verify a live hook decision and review an open GitHub PR.
