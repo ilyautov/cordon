@@ -1,6 +1,6 @@
 # Readiness
 
-This page tracks what Cordon took from the tools it is compared with in [comparison.md](comparison.md), what it chose not to take, and what is still open. Every "done" row names the test or live run that checks it, so a claim here can be verified by reading the code. The comparison table was last reviewed on 7 December 2026, against 0.16.0 and the changes then in `main`: every test file it names is in the repository. The model-origin and isolated ticket boundaries below were checked at 0.12.1 through 9 October 2026.
+This page tracks what Cordon took from the tools it is compared with in [comparison.md](comparison.md), what it chose not to take, and what is still open. Every "done" row names the test or live run that checks it, so a claim here can be verified by reading the code. The comparison table was last reviewed on 7 December 2026, against 0.17.0: every test file it names is in the repository. The model-origin and isolated ticket boundaries below were checked at 0.12.1 through 9 October 2026.
 
 ## Taken from the field
 

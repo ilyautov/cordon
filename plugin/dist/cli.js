@@ -18314,7 +18314,7 @@ function renderPinChange(change2, visible2) {
 }
 
 // src/index.ts
-var VERSION2 = "0.16.0";
+var VERSION2 = "0.17.0";
 
 // src/diagnostics/probe.ts
 import { closeSync as closeSync2, constants as constants5, fstatSync as fstatSync2, lstatSync as lstatSync3, openSync as openSync2, readSync } from "node:fs";
